@@ -24,8 +24,10 @@ dependencies {
     implementation(project.dependencies.platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.functions)
     implementation(libs.firebase.storage)
     implementation(libs.firebase.messaging)
+
     implementation(libs.media3.transformer)
 
     implementation(libs.koin.core)
@@ -48,9 +50,20 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    buildFeatures {
+        buildConfig = true
+    }
     buildTypes {
+        getByName("debug") {
+            val appLinkHost = "dev-happypies.web.app"
+            manifestPlaceholders["appLinkHost"] = appLinkHost
+            buildConfigField("String", "APP_LINK_HOST", "\"$appLinkHost\"")
+        }
         getByName("release") {
             isMinifyEnabled = false
+            val appLinkHost = "happypies.web.app"
+            manifestPlaceholders["appLinkHost"] = appLinkHost
+            buildConfigField("String", "APP_LINK_HOST", "\"$appLinkHost\"")
         }
     }
     compileOptions {

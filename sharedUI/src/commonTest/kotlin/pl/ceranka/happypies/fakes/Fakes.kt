@@ -17,6 +17,10 @@ import pl.ceranka.happypies.data.account.AccountState
 import pl.ceranka.happypies.data.client.Client
 import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.client.Dog
+import pl.ceranka.happypies.data.invitation.Invitation
+import pl.ceranka.happypies.data.invitation.InvitationChange
+import pl.ceranka.happypies.data.invitation.InvitationPreview
+import pl.ceranka.happypies.data.invitation.InvitationRepository
 import pl.ceranka.happypies.data.media.MediaRepository
 import pl.ceranka.happypies.data.report.MediaItem
 import pl.ceranka.happypies.data.report.MediaType
@@ -81,6 +85,7 @@ class FakeAccountRepository(initial: AccountState) : AccountRepository {
 class FakeAuthManager : AuthManager {
     var signInError: Exception? = null
     val signIns = mutableListOf<Pair<String, String>>()
+    var signOuts = 0
 
     override val authUser: AuthUser? = null
 
@@ -89,7 +94,9 @@ class FakeAuthManager : AuthManager {
         signInError?.let { throw it }
     }
 
-    override suspend fun signOut() = Unit
+    override suspend fun signOut() {
+        signOuts++
+    }
 
     override fun addAuthStateListener(listener: AuthStateListener) = ListenerHandle {}
 }
@@ -303,5 +310,58 @@ class FakeVideoTranscoder : VideoTranscoder {
         started += settings
         events.forEach { listener.onCompressionEvent(it) }
         return CompressionHandle { cancelled = true }
+    }
+}
+
+val ewasInvitation = Invitation("invitation-1", "Ewa Nowak", "ewa@przyklad.pl", expiresAt = 1_800_000_000_000)
+val ewasInvitationPreview = InvitationPreview(ewasInvitation.name, ewasInvitation.email, trainer.name, ewasInvitation.expiresAt)
+
+class FakeInvitationRepository(var invitations: List<Invitation> = listOf(ewasInvitation)) : InvitationRepository {
+    override val changes = MutableSharedFlow<InvitationChange>(extraBufferCapacity = 1)
+    var error: Exception? = null
+    var actionError: Exception? = null
+    val requestedTrainers = mutableListOf<String>()
+    val invited = mutableListOf<Pair<String, String>>()
+    val resent = mutableListOf<String>()
+    val cancelled = mutableListOf<String>()
+    var pendingInvite: CompletableDeferred<Unit>? = null
+    var preview = ewasInvitationPreview
+    var lookupError: Exception? = null
+    var acceptError: Exception? = null
+    val lookedUpCodes = mutableListOf<String>()
+    val accepted = mutableListOf<Pair<String, String>>()
+
+    override suspend fun getInvitations(trainerId: String): List<Invitation> {
+        requestedTrainers += trainerId
+        error?.let { throw it }
+        return invitations
+    }
+
+    override suspend fun invite(name: String, email: String) {
+        invited += name to email
+        pendingInvite?.await()
+        actionError?.let { throw it }
+    }
+
+    override suspend fun resend(invitationId: String) {
+        resent += invitationId
+        actionError?.let { throw it }
+    }
+
+    override suspend fun cancel(invitationId: String) {
+        cancelled += invitationId
+        actionError?.let { throw it }
+    }
+
+    override suspend fun getInvitation(code: String): InvitationPreview {
+        lookedUpCodes += code
+        lookupError?.let { throw it }
+        return preview
+    }
+
+    override suspend fun accept(code: String, password: String): String {
+        accepted += code to password
+        acceptError?.let { throw it }
+        return preview.email
     }
 }
