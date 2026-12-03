@@ -3,6 +3,7 @@ package pl.ceranka.happypies.ui.screen.client_list
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.client_list_invitation_cancelled
 import happypies.sharedui.generated.resources.client_list_invitation_resent
+import happypies.sharedui.generated.resources.client_list_invitation_sent
 import happypies.sharedui.generated.resources.error_unavailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import pl.ceranka.happypies.core.DataException
+import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.fakes.FakeClientRepository
 import pl.ceranka.happypies.fakes.FakeInvitationRepository
 import pl.ceranka.happypies.fakes.accountOf
@@ -21,6 +23,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -99,9 +103,40 @@ class ClientListViewModelTest {
         val viewModel = viewModel()
         invitations.invitations = emptyList()
 
-        invitations.changes.tryEmit(Unit)
+        invitations.changes.tryEmit(InvitationChange.CANCELLED)
 
         assertEquals(emptyList(), (viewModel.uiState.value as ClientListUiState.Success).invitations)
+    }
+
+    @Test
+    fun showsASnackbarAndScrollsToInvitationsAfterAnInvitationIsSent() {
+        val viewModel = viewModel()
+
+        invitations.changes.tryEmit(InvitationChange.INVITED)
+
+        assertEquals(Res.string.client_list_invitation_sent, viewModel.snackbarMessage.value)
+        assertTrue(viewModel.scrollToInvitations.value)
+    }
+
+    @Test
+    fun doesNotScrollAfterAResendOrCancel() {
+        val viewModel = viewModel()
+
+        invitations.changes.tryEmit(InvitationChange.RESENT)
+        invitations.changes.tryEmit(InvitationChange.CANCELLED)
+
+        assertEquals(null, viewModel.snackbarMessage.value)
+        assertFalse(viewModel.scrollToInvitations.value)
+    }
+
+    @Test
+    fun clearsTheScrollRequestOnceScrolled() {
+        val viewModel = viewModel()
+        invitations.changes.tryEmit(InvitationChange.INVITED)
+
+        viewModel.onScrolledToInvitations()
+
+        assertFalse(viewModel.scrollToInvitations.value)
     }
 
     @Test

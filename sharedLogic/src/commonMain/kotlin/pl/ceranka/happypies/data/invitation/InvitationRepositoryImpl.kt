@@ -8,6 +8,7 @@ import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.DocumentReader
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreGateway
+import pl.ceranka.happypies.firebase.firestore.OrderBy
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.documentIdOrThrow
 import pl.ceranka.happypies.firebase.firestore.documentsOrThrow
@@ -22,30 +23,31 @@ class InvitationRepositoryImpl(
     private val functions: FunctionsGateway
 ) : InvitationRepository {
 
-    private val changed = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-    override val changes: Flow<Unit> = changed
+    private val changed = MutableSharedFlow<InvitationChange>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val changes: Flow<InvitationChange> = changed
 
     override suspend fun getInvitations(trainerId: String): List<Invitation> {
         val query = CollectionQuery(
             collection = Fields.COLLECTION,
-            whereEqualTo = mapOf(Fields.TRAINER_ID to StringValue(trainerId))
+            whereEqualTo = mapOf(Fields.TRAINER_ID to StringValue(trainerId)),
+            orderBy = listOf(OrderBy(Fields.EXPIRES_AT))
         )
         return firestore.query(query).documentsOrThrow().map { it.toInvitation() }
     }
 
     override suspend fun invite(name: String, email: String) {
         callFunction(Functions.INVITE_CLIENT, mapOf(Functions.NAME to name, Functions.EMAIL to email))
-        changed.tryEmit(Unit)
+        changed.tryEmit(InvitationChange.INVITED)
     }
 
     override suspend fun resend(invitationId: String) {
         callFunction(Functions.RESEND_INVITATION, mapOf(Functions.INVITATION_ID to invitationId))
-        changed.tryEmit(Unit)
+        changed.tryEmit(InvitationChange.RESENT)
     }
 
     override suspend fun cancel(invitationId: String) {
         firestore.delete(Fields.COLLECTION, invitationId).documentIdOrThrow()
-        changed.tryEmit(Unit)
+        changed.tryEmit(InvitationChange.CANCELLED)
     }
 
     override suspend fun getInvitation(code: String): InvitationPreview {

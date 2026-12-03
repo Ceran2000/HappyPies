@@ -85,6 +85,7 @@
     <string name="client_list_keep_invitation">Zostaw</string>
     <string name="client_list_invitation_resent">Wysłano nowe zaproszenie</string>
     <string name="client_list_invitation_cancelled">Zaproszenie anulowane</string>
+    <string name="client_list_invitation_sent">Zaproszenie wysłane</string>
     <!-- [/ClientList] -->
 
     <!-- [InviteClient] -->

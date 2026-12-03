@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -41,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -67,6 +70,7 @@ import happypies.sharedui.generated.resources.common_greeting
 import happypies.sharedui.generated.resources.common_logout
 import happypies.sharedui.generated.resources.common_logout_description
 import happypies.sharedui.generated.resources.common_logout_dialog_title
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -87,10 +91,12 @@ fun ClientListScreen(
     val viewModel = koinViewModel<ClientListViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
+    val scrollToInvitations by viewModel.scrollToInvitations.collectAsStateWithLifecycle()
 
     ClientListContent(
         uiState = uiState,
         snackbarMessage = snackbarMessage,
+        scrollToInvitations = scrollToInvitations,
         onClientClick = onClientClick,
         onInviteClick = onInviteClick,
         onRefresh = viewModel::onRefresh,
@@ -98,6 +104,7 @@ fun ClientListScreen(
         onResendInvitationClick = viewModel::onResendInvitationClick,
         onCancelInvitationClick = viewModel::onCancelInvitationClick,
         onSnackbarMessageShown = viewModel::onSnackbarMessageShown,
+        onScrolledToInvitations = viewModel::onScrolledToInvitations,
         onLogout = onLogout
     )
 }
@@ -106,6 +113,7 @@ fun ClientListScreen(
 private fun ClientListContent(
     uiState: ClientListUiState,
     snackbarMessage: StringResource?,
+    scrollToInvitations: Boolean,
     onClientClick: (String) -> Unit,
     onInviteClick: () -> Unit,
     onRefresh: () -> Unit,
@@ -113,12 +121,14 @@ private fun ClientListContent(
     onResendInvitationClick: (String) -> Unit,
     onCancelInvitationClick: (String) -> Unit,
     onSnackbarMessageShown: () -> Unit,
+    onScrolledToInvitations: () -> Unit,
     onLogout: () -> Unit
 ) {
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
     var selectedInvitation by remember { mutableStateOf<InvitationItem?>(null) }
     var invitationToCancelId by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
 
     snackbarMessage?.let { message ->
         val text = stringResource(message)
@@ -170,9 +180,21 @@ private fun ClientListContent(
                 ) {
                     ClientListItems(
                         uiState = uiState,
+                        listState = listState,
                         onClientClick = onClientClick,
                         onInvitationClick = { selectedInvitation = it }
                     )
+                }
+
+                if (scrollToInvitations && uiState.showInvitations) {
+                    LaunchedEffect(Unit) {
+                        try {
+                            val itemCount = snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
+                            listState.animateScrollToItem(itemCount - 1)
+                        } finally {
+                            onScrolledToInvitations()
+                        }
+                    }
                 }
 
                 selectedInvitation?.let { invitation ->
@@ -238,10 +260,12 @@ private fun ClientListContent(
 @Composable
 private fun ClientListItems(
     uiState: ClientListUiState.Success,
+    listState: LazyListState,
     onClientClick: (String) -> Unit,
     onInvitationClick: (InvitationItem) -> Unit
 ) {
     LazyColumn(
+        state = listState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)

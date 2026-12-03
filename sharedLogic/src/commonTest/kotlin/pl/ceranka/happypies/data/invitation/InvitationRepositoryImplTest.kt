@@ -10,6 +10,7 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.TimestampValue
+import pl.ceranka.happypies.firebase.firestore.OrderBy
 import pl.ceranka.happypies.firebase.functions.FakeFunctionsGateway
 import pl.ceranka.happypies.firebase.functions.FunctionCallResult
 import kotlin.test.Test
@@ -33,14 +34,18 @@ class InvitationRepositoryImplTest {
     )
 
     @Test
-    fun queriesInvitationsOfTheTrainer() = runTest {
+    fun queriesInvitationsOfTheTrainerByExpiry() = runTest {
         firestore.returnDocuments(FirestoreDocument("inv-1", validFields))
 
         val invitations = repository.getInvitations("trainer-1")
 
         assertEquals(listOf(Invitation("inv-1", "Tomasz Nowak", "tomasz@przyklad.pl", expiresAt = 1_000L)), invitations)
         assertEquals(
-            CollectionQuery(collection = "invitations", whereEqualTo = mapOf(InvitationFirestoreFields.TRAINER_ID to StringValue("trainer-1"))),
+            CollectionQuery(
+                collection = "invitations",
+                whereEqualTo = mapOf(InvitationFirestoreFields.TRAINER_ID to StringValue("trainer-1")),
+                orderBy = listOf(OrderBy(InvitationFirestoreFields.EXPIRES_AT))
+            ),
             firestore.queries.single()
         )
     }
@@ -62,31 +67,35 @@ class InvitationRepositoryImplTest {
 
     @Test
     fun inviteCallsTheFunctionAndSignalsAChange() = runTest {
-        val changes = mutableListOf<Unit>()
+        val changes = mutableListOf<InvitationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.changes.collect { changes += it } }
 
         repository.invite("Tomasz Nowak", "tomasz@przyklad.pl")
 
         assertEquals(FakeFunctionsGateway.Call("inviteClient", mapOf("name" to "Tomasz Nowak", "email" to "tomasz@przyklad.pl")), functions.calls.single())
-        assertEquals(1, changes.size)
+        assertEquals(listOf(InvitationChange.INVITED), changes)
     }
 
     @Test
-    fun resendCallsTheFunctionWithTheInvitationId() = runTest {
+    fun resendCallsTheFunctionWithTheInvitationIdAndSignalsAChange() = runTest {
+        val changes = mutableListOf<InvitationChange>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.changes.collect { changes += it } }
+
         repository.resend("inv-1")
 
         assertEquals(FakeFunctionsGateway.Call("resendInvitation", mapOf("invitationId" to "inv-1")), functions.calls.single())
+        assertEquals(listOf(InvitationChange.RESENT), changes)
     }
 
     @Test
     fun cancelDeletesTheInvitationAndSignalsAChange() = runTest {
-        val changes = mutableListOf<Unit>()
+        val changes = mutableListOf<InvitationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.changes.collect { changes += it } }
 
         repository.cancel("inv-1")
 
         assertEquals(FakeFirestoreGateway.Write("delete", "invitations", "inv-1", null), firestore.writes.single())
-        assertEquals(1, changes.size)
+        assertEquals(listOf(InvitationChange.CANCELLED), changes)
     }
 
     @Test
@@ -110,7 +119,7 @@ class InvitationRepositoryImplTest {
 
     @Test
     fun failedCallThrowsTheGatewayErrorAndSignalsNoChange() = runTest {
-        val changes = mutableListOf<Unit>()
+        val changes = mutableListOf<InvitationChange>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.changes.collect { changes += it } }
         val error = DataException.Unavailable("offline")
         functions.result = FunctionCallResult.Failure(error)

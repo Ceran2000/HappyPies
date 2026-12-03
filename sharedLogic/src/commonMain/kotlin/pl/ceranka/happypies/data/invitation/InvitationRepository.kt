@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.Flow
 interface InvitationRepository {
 
     /** Emits after this app invited, re-sent or cancelled an invitation. */
-    val changes: Flow<Unit>
+    val changes: Flow<InvitationChange>
 
     @Throws(Exception::class)
     suspend fun getInvitations(trainerId: String): List<Invitation>

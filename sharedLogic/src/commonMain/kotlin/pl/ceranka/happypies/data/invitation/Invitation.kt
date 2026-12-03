@@ -4,6 +4,8 @@ data class Invitation(val id: String, val name: String, val email: String, val e
     fun isExpired(nowMillis: Long): Boolean = expiresAt <= nowMillis
 }
 
+enum class InvitationChange { INVITED, RESENT, CANCELLED }
+
 data class InvitationPreview(val name: String, val email: String, val trainerName: String, val expiresAt: Long)
 
 sealed class InvitationException(reason: String) : Exception(reason) {

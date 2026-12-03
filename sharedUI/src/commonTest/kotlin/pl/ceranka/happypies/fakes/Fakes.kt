@@ -18,6 +18,7 @@ import pl.ceranka.happypies.data.client.Client
 import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.client.Dog
 import pl.ceranka.happypies.data.invitation.Invitation
+import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationPreview
 import pl.ceranka.happypies.data.invitation.InvitationRepository
 import pl.ceranka.happypies.data.media.MediaRepository
@@ -316,7 +317,7 @@ val ewasInvitation = Invitation("invitation-1", "Ewa Nowak", "ewa@przyklad.pl", 
 val ewasInvitationPreview = InvitationPreview(ewasInvitation.name, ewasInvitation.email, trainer.name, ewasInvitation.expiresAt)
 
 class FakeInvitationRepository(var invitations: List<Invitation> = listOf(ewasInvitation)) : InvitationRepository {
-    override val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    override val changes = MutableSharedFlow<InvitationChange>(extraBufferCapacity = 1)
     var error: Exception? = null
     var actionError: Exception? = null
     val requestedTrainers = mutableListOf<String>()

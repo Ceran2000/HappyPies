@@ -6,6 +6,7 @@ import co.touchlab.kermit.Logger
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.client_list_invitation_cancelled
 import happypies.sharedui.generated.resources.client_list_invitation_resent
+import happypies.sharedui.generated.resources.client_list_invitation_sent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -24,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -33,6 +35,7 @@ import pl.ceranka.happypies.data.account.AccountRepository
 import pl.ceranka.happypies.data.account.accountOrNull
 import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.invitation.Invitation
+import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationRepository
 import pl.ceranka.happypies.ui.common.formatDate
 import pl.ceranka.happypies.ui.common.toUserMessage
@@ -54,6 +57,9 @@ class ClientListViewModel(
 
     private val _snackbarMessage = MutableStateFlow<StringResource?>(null)
     val snackbarMessage: StateFlow<StringResource?> = _snackbarMessage.asStateFlow()
+
+    private val _scrollToInvitations = MutableStateFlow(false)
+    val scrollToInvitations: StateFlow<Boolean> = _scrollToInvitations.asStateFlow()
 
     private val reloadTrainer = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -79,6 +85,15 @@ class ClientListViewModel(
 
     fun onSnackbarMessageShown() {
         _snackbarMessage.update { null }
+    }
+
+    fun onScrolledToInvitations() {
+        _scrollToInvitations.update { false }
+    }
+
+    private fun showInvitationSent() {
+        _snackbarMessage.update { Res.string.client_list_invitation_sent }
+        _scrollToInvitations.update { true }
     }
 
     private fun runInvitationAction(description: String, successMessage: StringResource, action: suspend () -> Unit) {
@@ -149,6 +164,11 @@ class ClientListViewModel(
             .distinctUntilChangedBy { it.uid }
             .flatMapLatest { trainer -> merge(flowOf(Unit), reloadTrainer, invitationRepository.changes).map { trainer } }
             .mapLatest { trainer -> load(trainer) }
+            .launchIn(viewModelScope)
+
+        invitationRepository.changes
+            .filter { it == InvitationChange.INVITED }
+            .onEach { showInvitationSent() }
             .launchIn(viewModelScope)
     }
 }
