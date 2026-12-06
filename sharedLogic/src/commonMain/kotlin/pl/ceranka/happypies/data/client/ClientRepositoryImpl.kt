@@ -1,5 +1,8 @@
 package pl.ceranka.happypies.data.client
 
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.user.UserFirestoreFields
 import pl.ceranka.happypies.data.user.UserRole
@@ -10,10 +13,19 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreGateway
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.documentOrThrow
 import pl.ceranka.happypies.firebase.firestore.documentsOrThrow
+import pl.ceranka.happypies.firebase.functions.FunctionCallResult
+import pl.ceranka.happypies.firebase.functions.FunctionsGateway
 
 private typealias Fields = UserFirestoreFields
+private typealias Functions = ClientFunctions
 
-class ClientRepositoryImpl(private val gateway: FirestoreGateway) : ClientRepository {
+class ClientRepositoryImpl(
+    private val gateway: FirestoreGateway,
+    private val functions: FunctionsGateway
+) : ClientRepository {
+
+    private val deleted = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val clientDeletions: Flow<Unit> = deleted
 
     override suspend fun getClients(trainerId: String): List<Client> {
         val query = CollectionQuery(
@@ -32,6 +44,14 @@ class ClientRepositoryImpl(private val gateway: FirestoreGateway) : ClientReposi
             throw DataException.NotFound("User $clientId is not a client")
         }
         return document.toClient()
+    }
+
+    override suspend fun delete(clientId: String) {
+        when (val result = functions.call(Functions.DELETE_CLIENT, mapOf(Functions.CLIENT_ID to clientId))) {
+            is FunctionCallResult.Success -> deleted.tryEmit(Unit)
+            is FunctionCallResult.Rejected -> throw DataException.Unknown("${Functions.DELETE_CLIENT} rejected with an unknown reason '${result.reason}'")
+            is FunctionCallResult.Failure -> throw result.error
+        }
     }
 }
 

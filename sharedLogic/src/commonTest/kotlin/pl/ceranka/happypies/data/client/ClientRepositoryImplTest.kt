@@ -1,5 +1,7 @@
 package pl.ceranka.happypies.data.client
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.user.UserFirestoreFields
@@ -10,14 +12,19 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ArrayValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.MapValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
+import pl.ceranka.happypies.firebase.functions.FakeFunctionsGateway
+import pl.ceranka.happypies.firebase.functions.FunctionCallResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class ClientRepositoryImplTest {
 
     private val gateway = FakeFirestoreGateway()
-    private val repository = ClientRepositoryImpl(gateway)
+    private val functions = FakeFunctionsGateway()
+    private val repository = ClientRepositoryImpl(gateway, functions)
 
     private val bala = MapValue(mapOf(UserFirestoreFields.DOG_NAME to StringValue("Bala"), UserFirestoreFields.DOG_BREED to StringValue("border collie")))
 
@@ -80,5 +87,34 @@ class ClientRepositoryImplTest {
     @Test
     fun missingClientIsNotFound() = runTest {
         assertFailsWith<DataException.NotFound> { repository.getClient("client-1") }
+    }
+
+    @Test
+    fun deleteCallsTheFunctionWithTheClientIdAndSignalsTheDeletion() = runTest {
+        val deletions = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.clientDeletions.collect { deletions += it } }
+
+        repository.delete("client-1")
+
+        assertEquals(listOf(FakeFunctionsGateway.Call("deleteClient", mapOf("clientId" to "client-1"))), functions.calls)
+        assertEquals(listOf(Unit), deletions)
+    }
+
+    @Test
+    fun failedDeleteThrowsTheGatewayErrorAndSignalsNothing() = runTest {
+        val deletions = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.clientDeletions.collect { deletions += it } }
+        val error = DataException.Unavailable("offline")
+        functions.result = FunctionCallResult.Failure(error)
+
+        assertSame(error, assertFailsWith<DataException.Unavailable> { repository.delete("client-1") })
+        assertTrue(deletions.isEmpty())
+    }
+
+    @Test
+    fun rejectedDeleteIsAnUnknownError() = runTest {
+        functions.result = FunctionCallResult.Rejected("something-new")
+
+        assertFailsWith<DataException.Unknown> { repository.delete("client-1") }
     }
 }

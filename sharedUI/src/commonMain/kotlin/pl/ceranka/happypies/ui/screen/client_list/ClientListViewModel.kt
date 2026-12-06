@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import happypies.sharedui.generated.resources.Res
+import happypies.sharedui.generated.resources.client_list_client_deleted
 import happypies.sharedui.generated.resources.client_list_invitation_cancelled
 import happypies.sharedui.generated.resources.client_list_invitation_resent
 import happypies.sharedui.generated.resources.client_list_invitation_sent
@@ -26,6 +27,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -162,13 +164,24 @@ class ClientListViewModel(
         accountRepository.state
             .mapNotNull { it.accountOrNull }
             .distinctUntilChangedBy { it.uid }
-            .flatMapLatest { trainer -> merge(flowOf(Unit), reloadTrainer, invitationRepository.changes).map { trainer } }
+            .flatMapLatest { trainer ->
+                merge(
+                    reloadTrainer,
+                    invitationRepository.changes,
+                    clientRepository.clientDeletions
+                )
+                    .onStart { emit(Unit) }
+                    .map { trainer } }
             .mapLatest { trainer -> load(trainer) }
             .launchIn(viewModelScope)
 
         invitationRepository.changes
             .filter { it == InvitationChange.INVITED }
             .onEach { showInvitationSent() }
+            .launchIn(viewModelScope)
+
+        clientRepository.clientDeletions
+            .onEach { _snackbarMessage.update { Res.string.client_list_client_deleted } }
             .launchIn(viewModelScope)
     }
 }

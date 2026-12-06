@@ -1,6 +1,7 @@
 package pl.ceranka.happypies.ui.screen.client_list
 
 import happypies.sharedui.generated.resources.Res
+import happypies.sharedui.generated.resources.client_list_client_deleted
 import happypies.sharedui.generated.resources.client_list_invitation_cancelled
 import happypies.sharedui.generated.resources.client_list_invitation_resent
 import happypies.sharedui.generated.resources.client_list_invitation_sent
@@ -106,6 +107,17 @@ class ClientListViewModelTest {
         invitations.changes.tryEmit(InvitationChange.CANCELLED)
 
         assertEquals(emptyList(), (viewModel.uiState.value as ClientListUiState.Success).invitations)
+    }
+
+    @Test
+    fun reloadsAndShowsASnackbarAfterAClientIsDeleted() {
+        val viewModel = viewModel()
+
+        clients.clientDeletions.tryEmit(Unit)
+
+        assertEquals(listOf(trainer.uid, trainer.uid), clients.requestedTrainers)
+        assertEquals(Res.string.client_list_client_deleted, viewModel.snackbarMessage.value)
+        assertFalse(viewModel.scrollToInvitations.value)
     }
 
     @Test

@@ -3,6 +3,7 @@ package pl.ceranka.happypies.ui.screen.client_details
 import androidx.paging.testing.asSnapshot
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.error_unavailable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -94,9 +95,51 @@ class ClientDetailsViewModelTest {
 
         clients.error = null
         reports.reports = listOf(ReportEntry.Readable(report("r1")))
-        viewModel.onRetry()
+        viewModel.onRetryClick()
 
         assertEquals(ClientDetailsUiState.ShowContent(anna, annasTrainer), viewModel.uiState.value)
         assertEquals(listOf("r1"), viewModel.reports.asSnapshot().map { it.id })
+    }
+
+    @Test
+    fun deletingAsksForConfirmationAndCanBeDismissed() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onDeleteClientClick()
+        assertEquals(DeleteClientDialogUiState(DeletionStatus.CONFIRMING), viewModel.deleteClientDialogState.value)
+
+        viewModel.onDeleteClientDismiss()
+        assertEquals(DeleteClientDialogUiState.INITIAL, viewModel.deleteClientDialogState.value)
+        assertEquals(emptyList(), clients.deleted)
+    }
+
+    @Test
+    fun confirmedDeletionDeletesTheClientAndFinishes() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        clients.deleteGate = gate
+        val viewModel = createViewModel()
+
+        viewModel.onDeleteClientClick()
+        viewModel.onDeleteClientConfirmClick()
+        assertEquals(DeleteClientDialogUiState(DeletionStatus.DELETING), viewModel.deleteClientDialogState.value)
+
+        gate.complete(Unit)
+        assertEquals(DeleteClientDialogUiState(DeletionStatus.DELETED), viewModel.deleteClientDialogState.value)
+        assertEquals(listOf(anna.id), clients.deleted)
+    }
+
+    @Test
+    fun failedDeletionGoesBackToTheContentAndShowsTheErrorUntilItIsShown() = runTest {
+        clients.deleteError = DataException.Unavailable("offline")
+        val viewModel = createViewModel()
+
+        viewModel.onDeleteClientClick()
+        viewModel.onDeleteClientConfirmClick()
+
+        assertEquals(DeleteClientDialogUiState.INITIAL, viewModel.deleteClientDialogState.value)
+        assertEquals(offline, viewModel.deleteClientErrorMessage.value)
+
+        viewModel.onDeleteClientErrorShown()
+        assertEquals(null, viewModel.deleteClientErrorMessage.value)
     }
 }

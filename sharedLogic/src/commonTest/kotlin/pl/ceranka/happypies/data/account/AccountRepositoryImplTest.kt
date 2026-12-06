@@ -16,10 +16,11 @@ import pl.ceranka.happypies.firebase.firestore.FakeFirestoreGateway
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
-import pl.ceranka.happypies.firebase.firestore.ReadResult
+import pl.ceranka.happypies.firebase.firestore.DocumentResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /** Notifies listeners at once on every change of [authUser], like Firebase Auth. */
 private class FakeAuthManager : AuthManager {
@@ -29,8 +30,17 @@ private class FakeAuthManager : AuthManager {
     override var authUser: AuthUser? = null
         set(value) {
             field = value
-            listeners.toList().forEach { it.onAuthStateChanged() }
+            if (!listenersPaused) listeners.toList().forEach { it.onAuthStateChanged() }
         }
+
+    /** Changes the user before the listeners hear about it, as when Firebase notifies them on another thread. */
+    fun changeUserUnnoticed(user: AuthUser?) {
+        listenersPaused = true
+        authUser = user
+        listenersPaused = false
+    }
+
+    private var listenersPaused = false
 
     override suspend fun signIn(email: String, password: String) {
         authUser = AuthUser("uid-1", email)
@@ -59,14 +69,24 @@ class AccountRepositoryImplTest {
     private val trainerFields: Map<String, FirestoreValue> = mapOf(
         UserFirestoreFields.ROLE to StringValue("TRAINER"),
         UserFirestoreFields.NAME to StringValue("Jan Trener"),
-        UserFirestoreFields.EMAIL to StringValue("jan@przyklad.pl"),
+        UserFirestoreFields.EMAIL to StringValue("jan@przyklad.pl")
     )
 
     private fun TestScope.repository() =
         AccountRepositoryImpl(auth, gateway, backgroundScope + UnconfinedTestDispatcher(testScheduler))
 
-    private fun userDocument(fields: Map<String, FirestoreValue> = trainerFields) =
-        gateway.returnDocuments(FirestoreDocument("uid-1", fields))
+    private fun userDocument(fields: Map<String, FirestoreValue> = trainerFields) {
+        val document = FirestoreDocument("uid-1", fields)
+        gateway.emitDocument(DocumentResult.Success(document))
+    }
+
+    private fun noUserDocument() {
+        gateway.emitDocument(DocumentResult.Success(null))
+    }
+
+    private fun userDocumentUnavailable() {
+        gateway.emitDocument(DocumentResult.Failure(DataException.Unavailable("offline")))
+    }
 
     private fun TestScope.rejectedWith(fields: Map<String, FirestoreValue>) {
         auth.authUser = jan
@@ -87,7 +107,7 @@ class AccountRepositoryImplTest {
         userDocument()
 
         assertEquals(AccountState.SignedIn(account), repository().state.value)
-        assertEquals("users" to "uid-1", gateway.gets.single())
+        assertEquals("users" to "uid-1", gateway.listenedDocuments.single())
     }
 
     @Test
@@ -101,6 +121,7 @@ class AccountRepositoryImplTest {
     @Test
     fun missingDocumentIsRejected() = runTest {
         auth.authUser = jan
+        noUserDocument()
 
         assertEquals(AccountState.SignedOut(rejected = true), repository().state.value)
         assertEquals(1, auth.signOutCount)
@@ -117,9 +138,47 @@ class AccountRepositoryImplTest {
     }
 
     @Test
-    fun offlineKeepsTheFirebaseUserAndRetryLoadsTheAccount() = runTest {
+    fun deletedDocumentSignsOutAndStopsListening() = runTest {
         auth.authUser = jan
-        gateway.readResult = ReadResult.Failure(DataException.Unavailable("offline"))
+        userDocument()
+        val repository = repository()
+
+        noUserDocument()
+
+        assertEquals(AccountState.SignedOut(rejected = true), repository.state.value)
+        assertEquals(1, auth.signOutCount)
+        assertTrue(gateway.documentListeners.isEmpty())
+    }
+
+    @Test
+    fun changedNameUpdatesTheAccount() = runTest {
+        auth.authUser = jan
+        userDocument()
+        val repository = repository()
+
+        userDocument(trainerFields + (UserFirestoreFields.NAME to StringValue("Jan Kowalski")))
+
+        assertEquals(AccountState.SignedIn(account.copy(name = "Jan Kowalski")), repository.state.value)
+    }
+
+    @Test
+    fun permissionLostOnSignOutIsNotARejection() = runTest {
+        auth.authUser = jan
+        userDocument()
+        val repository = repository()
+
+        auth.changeUserUnnoticed(null)
+        gateway.emitDocument(DocumentResult.Failure(DataException.PermissionDenied("signed out")))
+
+        assertEquals(0, auth.signOutCount)
+        auth.authUser = null
+        assertEquals(AccountState.SignedOut(), repository.state.value)
+    }
+
+    @Test
+    fun offlineKeepsTheFirebaseUserAndRetryListensAgain() = runTest {
+        auth.authUser = jan
+        userDocumentUnavailable()
         val repository = repository()
         assertIs<DataException.Unavailable>(assertIs<AccountState.Unavailable>(repository.state.value).error)
         assertEquals(0, auth.signOutCount)
@@ -128,12 +187,13 @@ class AccountRepositoryImplTest {
         repository.retry()
 
         assertEquals(AccountState.SignedIn(account), repository.state.value)
+        assertEquals(2, gateway.listenedDocuments.size)
     }
 
     @Test
     fun retryAfterTheUserSignedOutChangesNothing() = runTest {
         auth.authUser = jan
-        gateway.readResult = ReadResult.Failure(DataException.Unavailable("offline"))
+        userDocumentUnavailable()
         val repository = repository()
         auth.authUser = null
 
@@ -154,7 +214,7 @@ class AccountRepositoryImplTest {
     }
 
     @Test
-    fun signingOutEndsSignedOut() = runTest {
+    fun signingOutEndsSignedOutAndStopsListening() = runTest {
         auth.authUser = jan
         userDocument()
         val repository = repository()
@@ -162,11 +222,13 @@ class AccountRepositoryImplTest {
         auth.authUser = null
 
         assertEquals(AccountState.SignedOut(), repository.state.value)
+        assertTrue(gateway.documentListeners.isEmpty())
     }
 
     @Test
     fun signingInAfterARejectionClearsIt() = runTest {
         auth.authUser = jan
+        noUserDocument()
         val repository = repository()
         assertEquals(AccountState.SignedOut(rejected = true), repository.state.value)
 

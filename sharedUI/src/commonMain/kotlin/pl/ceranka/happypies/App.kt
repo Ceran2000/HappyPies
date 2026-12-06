@@ -166,7 +166,8 @@ private fun AppNavDisplay(
                     clientId = route.clientId,
                     onBack = onNavigateBack,
                     onAddReport = { backStack.add(Route.AddReport(route.clientId)) },
-                    onReportClick = { reportId -> backStack.add(Route.ReportDetail(route.clientId, reportId)) }
+                    onReportClick = { reportId -> backStack.add(Route.ReportDetail(route.clientId, reportId)) },
+                    onClientDeleted = onNavigateBack
                 )
             }
             entry<Route.ReportDetail> { route ->

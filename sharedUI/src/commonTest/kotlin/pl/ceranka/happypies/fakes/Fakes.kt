@@ -118,6 +118,20 @@ class FakeClientRepository(var client: Client = anna) : ClientRepository {
         error?.let { throw it }
         return client
     }
+
+    override val clientDeletions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val deleted = mutableListOf<String>()
+    var deleteError: Exception? = null
+
+    /** When set, [delete] suspends until it completes, so tests can see the in-progress state. */
+    var deleteGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun delete(clientId: String) {
+        deleteGate?.await()
+        deleteError?.let { throw it }
+        deleted += clientId
+        clientDeletions.emit(Unit)
+    }
 }
 
 class FakeTrainerRepository(var trainer: Trainer = annasTrainer) : TrainerRepository {

@@ -51,8 +51,8 @@ async function deleteAuthUser(uid: string): Promise<void> {
 async function deleteReports(clientId: string): Promise<number> {
   const reports = await getFirestore().collection(REPORTS).where("clientId", "==", clientId).get();
   const writer = getFirestore().bulkWriter();
+  // Awaited together with close(), so a failed delete is handled instead of an unhandled rejection killing the instance.
   const deletes = reports.docs.map((report) => writer.delete(report.ref));
-  await writer.close();
-  await Promise.all(deletes);
+  await Promise.all([...deletes, writer.close()]);
   return reports.size;
 }
