@@ -28,7 +28,13 @@ class FakeFirestoreGateway : FirestoreGateway {
     val documentListeners = mutableListOf<DocumentListener>()
     val listenedDocuments = mutableListOf<Pair<String, String>>()
 
-    fun emitDocument(result: DocumentResult) = documentListeners.toList().forEach { it.onDocumentResult(result) }
+    /** The latest emitted result; a new listener gets it at once, like a Firestore snapshot listener. */
+    var currentDocument: DocumentResult? = null
+
+    fun emitDocument(result: DocumentResult) {
+        currentDocument = result
+        documentListeners.toList().forEach { it.onDocumentResult(result) }
+    }
 
     fun returnDocuments(vararg documents: FirestoreDocument) {
         readResult = ReadResult.Success(documents.toList())
@@ -81,6 +87,7 @@ class FakeFirestoreGateway : FirestoreGateway {
     override fun addDocumentListener(collection: String, id: String, listener: DocumentListener): ListenerHandle {
         listenedDocuments += collection to id
         documentListeners += listener
+        currentDocument?.let { listener.onDocumentResult(it) }
         return ListenerHandle { documentListeners -= listener }
     }
 }

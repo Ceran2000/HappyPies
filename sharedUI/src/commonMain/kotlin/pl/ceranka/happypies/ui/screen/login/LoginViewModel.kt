@@ -5,7 +5,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.login_error_account_not_configured
 import happypies.sharedui.generated.resources.login_error_sign_in_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +36,7 @@ class LoginViewModel(
                 .filterIsInstance<AccountState.SignedOut>()
                 .filter { it.rejected }
                 .collect {
-                    _uiState.value = LoginUiState.Error(Res.string.login_error_account_not_configured)
+                    _uiState.value = LoginUiState.Idle
                 }
         }
     }

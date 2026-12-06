@@ -18,21 +18,15 @@ import {
   normalizeName
 } from "./invitation.js";
 import { invitationConverter, InvitationData } from "./invitationData.js";
+import { CallRequest, GRPC_NOT_FOUND, hasErrorCode, requireTrainer, USERS } from "./callable.js";
 
 const INVITATIONS = "invitations";
-const USERS = "users";
-const GRPC_NOT_FOUND = 5;
 
 export interface InvitationDependencies {
   sendMail(to: string, mail: InvitationMail): Promise<void>;
   codeKey(): string;
   linkHost(): string;
   now(): Date;
-}
-
-export interface CallRequest {
-  data?: Record<string, unknown> | null;
-  auth?: { uid: string };
 }
 
 interface ValidInvitation {
@@ -192,17 +186,6 @@ function newCode(): string {
   return generateCode((max) => randomInt(max));
 }
 
-async function requireTrainer(uid: string | undefined): Promise<string> {
-  if (uid === undefined) {
-    throw new HttpsError("unauthenticated", "Sign in required");
-  }
-  const user = await getFirestore().collection(USERS).doc(uid).get();
-  if (user.get("role") !== "TRAINER") {
-    throw new HttpsError("permission-denied", "Only a trainer can manage invitations");
-  }
-  return uid;
-}
-
 async function trainerNameOf(trainerId: string): Promise<string> {
   const name = (await getFirestore().collection(USERS).doc(trainerId).get()).get("name");
   if (typeof name !== "string") {
@@ -219,8 +202,4 @@ async function accountExists(email: string): Promise<boolean> {
     if (hasErrorCode(error, "auth/user-not-found")) return false;
     throw error;
   }
-}
-
-function hasErrorCode(error: unknown, code: string | number): boolean {
-  return typeof error === "object" && error !== null && "code" in error && error.code === code;
 }

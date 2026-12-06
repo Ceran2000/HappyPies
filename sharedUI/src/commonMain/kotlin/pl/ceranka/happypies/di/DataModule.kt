@@ -29,12 +29,12 @@ val ApplicationScope = named("ApplicationScope")
 val dataModule = module {
     single<CoroutineScope>(ApplicationScope) { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
 
-    single<ClientRepository> { ClientRepositoryImpl(get()) }
+    single<ClientRepository> { ClientRepositoryImpl(get(), get()) }
     single<TrainerRepository> { TrainerRepositoryImpl(get()) }
     single<ReportRepository> { ReportRepositoryImpl(get()) }
     single<MediaRepository> { MediaRepositoryImpl(get()) }
     single<InvitationRepository> { InvitationRepositoryImpl(get(), get()) }
-    single<AccountRepository> { AccountRepositoryImpl(get(), get(), get(ApplicationScope)) }
+    single<AccountRepository> { AccountRepositoryImpl(get(), get(), get(), get(ApplicationScope)) }
     single { AppLinks() }
 
     single<PhotoCompressor> { FileKitPhotoCompressor() }

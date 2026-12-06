@@ -3,11 +3,20 @@ package pl.ceranka.happypies.data.account
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.user.UserFirestoreFields
 import pl.ceranka.happypies.data.user.UserRole
@@ -15,69 +24,80 @@ import pl.ceranka.happypies.firebase.auth.AuthManager
 import pl.ceranka.happypies.firebase.auth.AuthUser
 import pl.ceranka.happypies.firebase.auth.authUserFlow
 import pl.ceranka.happypies.firebase.firestore.DocumentReader
+import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreGateway
-import pl.ceranka.happypies.firebase.firestore.documentOrThrow
+import pl.ceranka.happypies.firebase.firestore.documentFlow
+import pl.ceranka.happypies.firebase.functions.FunctionCallResult
+import pl.ceranka.happypies.firebase.functions.FunctionsGateway
 
 private typealias Fields = UserFirestoreFields
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AccountRepositoryImpl(
     private val authManager: AuthManager,
     private val gateway: FirestoreGateway,
-    private val scope: CoroutineScope,
+    private val functions: FunctionsGateway,
+    scope: CoroutineScope
 ) : AccountRepository {
 
     private val log = Logger.withTag("Account")
 
-    private val _state = MutableStateFlow<AccountState>(AccountState.Loading)
-    override val state: StateFlow<AccountState> = _state.asStateFlow()
+    private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    init {
-        scope.launch {
-            authManager.authUserFlow.collectLatest { user ->
-                if (user == null) {
-                    // Keeps SignedOut(rejected): the sign-out after a rejection also ends up here.
-                    if (state.value !is AccountState.SignedOut) _state.value = AccountState.SignedOut()
+    override val state: StateFlow<AccountState> =
+        combine(
+            authManager.authUserFlow,
+            retries.onStart { emit(Unit) }
+        ) { user, _ -> user }
+            .flatMapLatest { user -> if (user == null) flowOf(AccountState.SignedOut()) else accountStateOf(user) }
+            // The sign-out after a rejection must not replace SignedOut(rejected).
+            .distinctUntilChanged { old, new -> old is AccountState.SignedOut && new is AccountState.SignedOut }
+            .stateIn(scope, SharingStarted.Eagerly, AccountState.Loading)
+
+    override fun retry() {
+        retries.tryEmit(Unit)
+    }
+
+    override suspend fun deleteAccount() {
+        when (val result = functions.call(AccountFunctions.DELETE_ACCOUNT, emptyMap())) {
+            is FunctionCallResult.Success -> Unit
+            is FunctionCallResult.Rejected -> throw DataException.Unknown("${AccountFunctions.DELETE_ACCOUNT} rejected with an unknown reason '${result.reason}'")
+            is FunctionCallResult.Failure -> throw result.error
+        }
+    }
+
+    // Listens, so a client deleted by the trainer is signed out at once.
+    private fun accountStateOf(user: AuthUser): Flow<AccountState> =
+        gateway.documentFlow(Fields.COLLECTION, user.uid)
+            .map<FirestoreDocument?, AccountState> { document ->
+                AccountState.SignedIn(
+                    account = accountOf(
+                        user = user,
+                        document = document ?: throw DataException.NotFound("User ${user.uid} does not exist"))
+                )
+            }
+            .onStart { emit(AccountState.Loading) }
+            .catch { e ->
+                if (e !is Exception) throw e
+                // The session ended meanwhile, e.g. the listener lost its permission on sign-out.
+                if (user != authManager.authUser) return@catch
+                log.w(e) { "Loading the account of ${user.uid} failed" }
+                if (e.unusable) {
+                    emit(AccountState.SignedOut(rejected = true))
+                    signOutOfFirebase()
                 } else {
-                    load(user)
+                    emit(AccountState.Unavailable(e))
                 }
             }
-        }
-    }
 
-    private suspend fun load(user: AuthUser) {
-        _state.value = AccountState.Loading
-        val loaded = try {
-            AccountState.SignedIn(fetchAccount(user))
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            log.w(e) { "Loading the account of ${user.uid} failed" }
-            if (e.unusable) AccountState.SignedOut(rejected = true) else AccountState.Unavailable(e)
-        }
-
-        // A retry can finish after the user changed (e.g. signed out meanwhile); its result is stale then.
-        if (user != authManager.authUser) return
-        _state.value = loaded
-        if (loaded is AccountState.SignedOut) signOutOfFirebase()
-    }
-
-    private suspend fun fetchAccount(user: AuthUser): Account {
-        val document = gateway.getDocument(Fields.COLLECTION, user.uid)
-            .documentOrThrow { "User ${user.uid} does not exist" }
+    private fun accountOf(user: AuthUser, document: FirestoreDocument): Account {
         val reader = DocumentReader(Fields.COLLECTION, document)
         return Account(
             uid = user.uid,
             email = user.email,
             name = reader.requireString(Fields.NAME),
-            role = reader.requireEnum(Fields.ROLE, UserRole.entries),
+            role = reader.requireEnum(Fields.ROLE, UserRole.entries)
         )
-    }
-
-    override fun retry() {
-        scope.launch {
-            val user = authManager.authUser ?: return@launch     //TODO: handle null
-            load(user)
-        }
     }
 
     private suspend fun signOutOfFirebase() {
