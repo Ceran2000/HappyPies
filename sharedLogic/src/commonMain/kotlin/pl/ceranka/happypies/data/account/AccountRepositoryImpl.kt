@@ -27,6 +27,8 @@ import pl.ceranka.happypies.firebase.firestore.DocumentReader
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreGateway
 import pl.ceranka.happypies.firebase.firestore.documentFlow
+import pl.ceranka.happypies.firebase.functions.FunctionCallResult
+import pl.ceranka.happypies.firebase.functions.FunctionsGateway
 
 private typealias Fields = UserFirestoreFields
 
@@ -34,6 +36,7 @@ private typealias Fields = UserFirestoreFields
 class AccountRepositoryImpl(
     private val authManager: AuthManager,
     private val gateway: FirestoreGateway,
+    private val functions: FunctionsGateway,
     scope: CoroutineScope
 ) : AccountRepository {
 
@@ -53,6 +56,14 @@ class AccountRepositoryImpl(
 
     override fun retry() {
         retries.tryEmit(Unit)
+    }
+
+    override suspend fun deleteAccount() {
+        when (val result = functions.call(AccountFunctions.DELETE_ACCOUNT, emptyMap())) {
+            is FunctionCallResult.Success -> Unit
+            is FunctionCallResult.Rejected -> throw DataException.Unknown("${AccountFunctions.DELETE_ACCOUNT} rejected with an unknown reason '${result.reason}'")
+            is FunctionCallResult.Failure -> throw result.error
+        }
     }
 
     // Listens, so a client deleted by the trainer is signed out at once.

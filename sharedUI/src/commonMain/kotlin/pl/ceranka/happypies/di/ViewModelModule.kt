@@ -26,7 +26,7 @@ val viewModelModule = module {
     viewModelOf(::InvitationCodeViewModel)
     viewModel { params -> AcceptInvitationViewModel(get(), get(), code = params.get()) }
     viewModel { params -> ClientDetailsViewModel(get(), get(), get(), clientId = params.get()) }
-    viewModel { params -> ClientHomeViewModel(get(), get(), get(), clientId = params.get()) }
+    viewModel { params -> ClientHomeViewModel(get(), get(), get(), get(), clientId = params.get()) }
     viewModel { (clientId: String, reportId: String) -> ReportDetailsViewModel(get(), get(), get(), get(), clientId, reportId) }
     viewModel { params -> AddReportViewModel(get(), get(), get(), get(), clientId = params.get()) }
     viewModel { params -> EditReportViewModel(get(), get(), get(), get(), reportId = params.get()) }

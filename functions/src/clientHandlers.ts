@@ -30,14 +30,38 @@ export function clientHandlers(dependencies: ClientDependencies) {
         throw new HttpsError("permission-denied", "Not a client of this trainer");
       }
 
-      await deleteAuthUser(clientId);
-      await dependencies.deleteClientFiles(clientId);
-      const reportCount = await deleteReports(clientId);
-      await profile.delete();
+      const reportCount = await deleteClientData(clientId);
       logger.info(`Trainer ${trainerId} deleted client ${clientId}`, { reportCount });
+      return {};
+    },
+
+    async deleteAccount(request: CallRequest) {
+      const clientId = request.auth?.uid;
+      if (clientId === undefined) {
+        throw new HttpsError("unauthenticated", "Sign in required");
+      }
+      const client = await getFirestore().collection(USERS).doc(clientId).get();
+      if (!client.exists) {
+        logger.info(`Account ${clientId} is already deleted`);
+        return {};
+      }
+      if (client.get("role") !== "CLIENT") {
+        throw new HttpsError("permission-denied", "Only a client can delete their account");
+      }
+
+      const reportCount = await deleteClientData(clientId);
+      logger.info(`Client ${clientId} deleted their account`, { reportCount });
       return {};
     }
   };
+
+  async function deleteClientData(clientId: string): Promise<number> {
+    await deleteAuthUser(clientId);
+    await dependencies.deleteClientFiles(clientId);
+    const reportCount = await deleteReports(clientId);
+    await getFirestore().collection(USERS).doc(clientId).delete();
+    return reportCount;
+  }
 }
 
 async function deleteAuthUser(uid: string): Promise<void> {

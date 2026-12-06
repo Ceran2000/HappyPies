@@ -80,6 +80,18 @@ class FakeAccountRepository(initial: AccountState) : AccountRepository {
     override fun retry() {
         retries++
     }
+
+    var accountDeletions = 0
+    var deleteAccountError: Exception? = null
+
+    /** When set, [deleteAccount] suspends until it completes, so tests can see the in-progress state. */
+    var deleteAccountGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun deleteAccount() {
+        deleteAccountGate?.await()
+        deleteAccountError?.let { throw it }
+        accountDeletions++
+    }
 }
 
 class FakeAuthManager : AuthManager {

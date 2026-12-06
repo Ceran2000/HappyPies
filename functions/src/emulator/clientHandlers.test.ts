@@ -92,6 +92,31 @@ test("retry after a failure in the middle finishes the deletion", async () => {
   assert.equal((await getFirestore().collection("users").doc(CLIENT.uid).get()).exists, false);
 });
 
+test("only a signed-in client can delete their account", async () => {
+  await assert.rejects(handlers.deleteAccount({ data: {} }), { code: "unauthenticated" });
+  await assert.rejects(handlers.deleteAccount({ data: {}, auth: TRAINER }), { code: "permission-denied" });
+  assert.ok((await getFirestore().collection("users").doc(TRAINER.uid).get()).exists);
+  await assertClientIntact();
+});
+
+test("a client deleting their account removes only their account, files, reports and profile", async () => {
+  await handlers.deleteAccount({ data: {}, auth: CLIENT });
+
+  await assert.rejects(getAuth().getUser(CLIENT.uid), { code: "auth/user-not-found" });
+  assert.deepEqual(deletedFolders, [CLIENT.uid]);
+  assert.deepEqual(await reportIdsOf(CLIENT.uid), []);
+  assert.equal((await getFirestore().collection("users").doc(CLIENT.uid).get()).exists, false);
+
+  await getAuth().getUser(OTHER_CLIENT.uid);
+  assert.deepEqual(await reportIdsOf(OTHER_CLIENT.uid), ["report-3"]);
+});
+
+test("deleting an account that no longer exists succeeds without touching anything else", async () => {
+  await handlers.deleteAccount({ data: {}, auth: { uid: "missing-client" } });
+  assert.deepEqual(deletedFolders, []);
+  await assertClientIntact();
+});
+
 async function assertClientIntact(): Promise<void> {
   await getAuth().getUser(CLIENT.uid);
   assert.deepEqual(deletedFolders, []);

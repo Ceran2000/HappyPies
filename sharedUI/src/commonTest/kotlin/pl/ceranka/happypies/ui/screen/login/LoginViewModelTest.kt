@@ -2,7 +2,6 @@ package pl.ceranka.happypies.ui.screen.login
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.login_error_account_not_configured
 import happypies.sharedui.generated.resources.login_error_sign_in_failed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,7 +21,6 @@ class LoginViewModelTest {
 
     private val auth = FakeAuthManager()
     private val accounts = FakeAccountRepository(AccountState.SignedOut())
-    private val rejected = LoginUiState.Error(Res.string.login_error_account_not_configured)
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -45,21 +43,21 @@ class LoginViewModelTest {
     }
 
     @Test
-    fun rejectedAccountAfterSignInShowsTheRejection() {
+    fun rejectedAccountAfterSignInGoesBackToIdle() {
         val viewModel = signIn()
 
         accounts.state.value = AccountState.SignedOut(rejected = true)
 
-        assertEquals(rejected, viewModel.uiState.value)
+        assertEquals(LoginUiState.Idle, viewModel.uiState.value)
     }
 
     @Test
-    fun accountRejectedAtStartShowsTheRejection() {
+    fun accountRejectedAtStartShowsNoMessage() {
         accounts.state.value = AccountState.SignedOut(rejected = true)
 
         val viewModel = LoginViewModel(auth, accounts)
 
-        assertEquals(rejected, viewModel.uiState.value)
+        assertEquals(LoginUiState.Idle, viewModel.uiState.value)
     }
 
     @Test

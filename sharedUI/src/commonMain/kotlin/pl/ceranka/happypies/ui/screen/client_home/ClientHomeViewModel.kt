@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
@@ -23,7 +24,10 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
+import org.jetbrains.compose.resources.StringResource
+import pl.ceranka.happypies.data.account.AccountRepository
 import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.TrainerRepository
@@ -33,6 +37,7 @@ import pl.ceranka.happypies.ui.common.toUserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClientHomeViewModel(
+    private val accountRepository: AccountRepository,
     private val clientRepository: ClientRepository,
     private val trainerRepository: TrainerRepository,
     private val reportRepository: ReportRepository,
@@ -71,12 +76,45 @@ class ClientHomeViewModel(
     private val _showOfflineMessage = MutableStateFlow(false)
     val showOfflineMessage: StateFlow<Boolean> = _showOfflineMessage.asStateFlow()
 
+    private val _deleteAccountDialogState = MutableStateFlow(DeleteAccountDialogUiState.INITIAL)
+    val deleteAccountDialogState: StateFlow<DeleteAccountDialogUiState> = _deleteAccountDialogState.asStateFlow()
+
+    private val _deleteAccountErrorMessage = MutableStateFlow<StringResource?>(null)
+    val deleteAccountErrorMessage: StateFlow<StringResource?> = _deleteAccountErrorMessage.asStateFlow()
+
     fun onRetry() {
         retries.tryEmit(Unit)
     }
 
     fun onOfflineMessageShown() {
         _showOfflineMessage.update { false }
+    }
+
+    fun onDeleteAccountClick() {
+        _deleteAccountDialogState.update { DeleteAccountDialogUiState(AccountDeletionStatus.CONFIRMING) }
+    }
+
+    fun onDeleteAccountDismiss() {
+        _deleteAccountDialogState.update { DeleteAccountDialogUiState.INITIAL }
+    }
+
+    fun onDeleteAccountConfirmClick() {
+        _deleteAccountDialogState.update { DeleteAccountDialogUiState(AccountDeletionStatus.DELETING) }
+        viewModelScope.launch {
+            try {
+                accountRepository.deleteAccount()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log.e(e) { "Deleting the account of client $clientId failed" }
+                _deleteAccountDialogState.update { DeleteAccountDialogUiState.INITIAL }
+                _deleteAccountErrorMessage.update { e.toUserMessage() }
+            }
+        }
+    }
+
+    fun onDeleteAccountErrorShown() {
+        _deleteAccountErrorMessage.update { null }
     }
 
     init {

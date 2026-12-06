@@ -34,7 +34,7 @@ val dataModule = module {
     single<ReportRepository> { ReportRepositoryImpl(get()) }
     single<MediaRepository> { MediaRepositoryImpl(get()) }
     single<InvitationRepository> { InvitationRepositoryImpl(get(), get()) }
-    single<AccountRepository> { AccountRepositoryImpl(get(), get(), get(ApplicationScope)) }
+    single<AccountRepository> { AccountRepositoryImpl(get(), get(), get(), get(ApplicationScope)) }
     single { AppLinks() }
 
     single<PhotoCompressor> { FileKitPhotoCompressor() }

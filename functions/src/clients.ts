@@ -11,3 +11,5 @@ const handlers = clientHandlers({
 });
 
 export const deleteClient = onCall((request) => handlers.deleteClient(request));
+
+export const deleteAccount = onCall((request) => handlers.deleteAccount(request));

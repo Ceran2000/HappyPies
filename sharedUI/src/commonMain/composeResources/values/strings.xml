@@ -29,7 +29,6 @@
     <string name="login_email">E-mail</string>
     <string name="login_password">Hasło</string>
     <string name="login_sign_in">Zaloguj się</string>
-    <string name="login_error_account_not_configured">Konto nie jest skonfigurowane. Skontaktuj się z trenerem.</string>
     <string name="login_error_sign_in_failed">Nie udało się zalogować. Sprawdź e-mail, hasło i połączenie z internetem.</string>
     <string name="login_have_invitation">Mam zaproszenie</string>
     <!-- [/Login] -->
@@ -104,6 +103,10 @@
     <string name="client_home_trainer">trener: %1$s</string>
     <string name="client_home_reports_title">Twoje raporty</string>
     <string name="client_home_empty_title">Nie masz jeszcze raportów</string>
+    <string name="client_home_account_menu">Menu konta</string>
+    <string name="client_home_delete_account">Usuń konto</string>
+    <string name="client_home_delete_account_title">Usunąć konto?</string>
+    <string name="client_home_delete_account_message">Usuniemy Twoje konto oraz wszystkie raporty, zdjęcia i filmy. Tej operacji nie można cofnąć.</string>
     <string name="client_home_empty_message">Po treningu dodaj raport z opisem, zdjęciem albo filmem. Trener go zobaczy i skomentuje.</string>
     <!-- [/ClientHome] -->
 

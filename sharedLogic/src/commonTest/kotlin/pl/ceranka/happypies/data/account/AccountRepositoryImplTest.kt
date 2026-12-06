@@ -17,8 +17,11 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.DocumentResult
+import pl.ceranka.happypies.firebase.functions.FakeFunctionsGateway
+import pl.ceranka.happypies.firebase.functions.FunctionCallResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
@@ -63,6 +66,7 @@ class AccountRepositoryImplTest {
 
     private val auth = FakeAuthManager()
     private val gateway = FakeFirestoreGateway()
+    private val functions = FakeFunctionsGateway()
     private val jan = AuthUser("uid-1", "jan@przyklad.pl")
     private val account = Account("uid-1", "jan@przyklad.pl", "Jan Trener", UserRole.TRAINER)
 
@@ -73,7 +77,7 @@ class AccountRepositoryImplTest {
     )
 
     private fun TestScope.repository() =
-        AccountRepositoryImpl(auth, gateway, backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        AccountRepositoryImpl(auth, gateway, functions, backgroundScope + UnconfinedTestDispatcher(testScheduler))
 
     private fun userDocument(fields: Map<String, FirestoreValue> = trainerFields) {
         val document = FirestoreDocument("uid-1", fields)
@@ -236,5 +240,19 @@ class AccountRepositoryImplTest {
         auth.authUser = jan
 
         assertEquals(AccountState.SignedIn(account), repository.state.value)
+    }
+
+    @Test
+    fun deleteAccountCallsTheFunctionWithoutData() = runTest {
+        repository().deleteAccount()
+
+        assertEquals(listOf(FakeFunctionsGateway.Call("deleteAccount", emptyMap())), functions.calls)
+    }
+
+    @Test
+    fun rejectedDeleteAccountIsAnUnknownError() = runTest {
+        functions.result = FunctionCallResult.Rejected("something-new")
+
+        assertFailsWith<DataException.Unknown> { repository().deleteAccount() }
     }
 }

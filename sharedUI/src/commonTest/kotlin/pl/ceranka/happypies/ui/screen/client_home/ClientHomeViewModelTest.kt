@@ -3,6 +3,7 @@ package pl.ceranka.happypies.ui.screen.client_home
 import androidx.paging.testing.asSnapshot
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.error_unavailable
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -13,8 +14,11 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import pl.ceranka.happypies.core.DataException
+import pl.ceranka.happypies.data.account.Account
+import pl.ceranka.happypies.data.account.AccountState
 import pl.ceranka.happypies.data.report.ReportEntry
 import pl.ceranka.happypies.data.user.UserRole
+import pl.ceranka.happypies.fakes.FakeAccountRepository
 import pl.ceranka.happypies.fakes.FakeClientRepository
 import pl.ceranka.happypies.fakes.FakeReportRepository
 import pl.ceranka.happypies.fakes.FakeTrainerRepository
@@ -32,6 +36,7 @@ import kotlin.test.assertIs
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClientHomeViewModelTest {
 
+    private val accounts = FakeAccountRepository(AccountState.SignedIn(Account(anna.id, anna.email, anna.name, UserRole.CLIENT)))
     private val clients = FakeClientRepository()
     private val trainers = FakeTrainerRepository()
     private val reports = FakeReportRepository()
@@ -42,7 +47,7 @@ class ClientHomeViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.createViewModel() = ClientHomeViewModel(clients, trainers, reports, anna.id, TimeZone.UTC).also { viewModel ->
+    private fun TestScope.createViewModel() = ClientHomeViewModel(accounts, clients, trainers, reports, anna.id, TimeZone.UTC).also { viewModel ->
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
     }
 
@@ -82,5 +87,47 @@ class ClientHomeViewModelTest {
 
         assertEquals(ClientHomeUiState.ShowContent(anna, annasTrainer), viewModel.uiState.value)
         assertEquals(listOf("r1"), viewModel.reports.asSnapshot().map { it.id })
+    }
+
+    @Test
+    fun deletingTheAccountAsksForConfirmationAndCanBeDismissed() = runTest {
+        val viewModel = createViewModel()
+
+        viewModel.onDeleteAccountClick()
+        assertEquals(DeleteAccountDialogUiState(AccountDeletionStatus.CONFIRMING), viewModel.deleteAccountDialogState.value)
+
+        viewModel.onDeleteAccountDismiss()
+        assertEquals(DeleteAccountDialogUiState.INITIAL, viewModel.deleteAccountDialogState.value)
+        assertEquals(0, accounts.accountDeletions)
+    }
+
+    @Test
+    fun confirmedAccountDeletionDeletesTheOwnAccountAndKeepsTheProgressUntilSignOut() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        accounts.deleteAccountGate = gate
+        val viewModel = createViewModel()
+
+        viewModel.onDeleteAccountClick()
+        viewModel.onDeleteAccountConfirmClick()
+        assertEquals(DeleteAccountDialogUiState(AccountDeletionStatus.DELETING), viewModel.deleteAccountDialogState.value)
+
+        gate.complete(Unit)
+        assertEquals(1, accounts.accountDeletions)
+        assertEquals(DeleteAccountDialogUiState(AccountDeletionStatus.DELETING), viewModel.deleteAccountDialogState.value)
+    }
+
+    @Test
+    fun failedAccountDeletionClosesTheDialogAndShowsTheErrorUntilItIsShown() = runTest {
+        accounts.deleteAccountError = DataException.Unavailable("offline")
+        val viewModel = createViewModel()
+
+        viewModel.onDeleteAccountClick()
+        viewModel.onDeleteAccountConfirmClick()
+
+        assertEquals(DeleteAccountDialogUiState.INITIAL, viewModel.deleteAccountDialogState.value)
+        assertEquals(Res.string.error_unavailable, viewModel.deleteAccountErrorMessage.value)
+
+        viewModel.onDeleteAccountErrorShown()
+        assertEquals(null, viewModel.deleteAccountErrorMessage.value)
     }
 }
