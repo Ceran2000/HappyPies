@@ -5,8 +5,8 @@ import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { invitationIdOf, InvitationMail } from "../invitation.js";
 import { invitationHandlers } from "../invitationHandlers.js";
+import { clearEmulators, PROJECT_ID } from "./emulators.js";
 
-const PROJECT_ID = "demo-happypies";
 const CODE_KEY = "test-key";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TRAINER = { uid: "trainer-1" };
@@ -171,9 +171,4 @@ function lastMailedCode(): string {
 
 async function invitationCount(): Promise<number> {
   return (await getFirestore().collection("invitations").count().get()).data().count;
-}
-
-async function clearEmulators(): Promise<void> {
-  await fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${PROJECT_ID}/databases/(default)/documents`, { method: "DELETE" });
-  await fetch(`http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/emulator/v1/projects/${PROJECT_ID}/accounts`, { method: "DELETE" });
 }
