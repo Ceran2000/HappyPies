@@ -4,9 +4,9 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshots.Snapshot
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.accept_invitation_account_exists
-import happypies.sharedui.generated.resources.accept_invitation_password_too_short
-import happypies.sharedui.generated.resources.accept_invitation_passwords_differ
 import happypies.sharedui.generated.resources.accept_invitation_sign_in_failed
+import happypies.sharedui.generated.resources.common_password_too_short
+import happypies.sharedui.generated.resources.common_passwords_differ
 import happypies.sharedui.generated.resources.error_unavailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +23,7 @@ import pl.ceranka.happypies.data.invitation.InvitationException
 import pl.ceranka.happypies.fakes.FakeAuthManager
 import pl.ceranka.happypies.fakes.FakeInvitationRepository
 import pl.ceranka.happypies.fakes.ewasInvitationPreview
+import pl.ceranka.happypies.ui.common.PasswordsCheck
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -131,7 +132,7 @@ class AcceptInvitationViewModelTest {
 
         assertEquals(differ, viewModel.uiState.value)
         assertFalse(differ.createButtonEnabled)
-        assertEquals(Res.string.accept_invitation_passwords_differ, differ.repeatPasswordErrorMessage)
+        assertEquals(Res.string.common_passwords_differ, differ.repeatPasswordErrorMessage)
     }
 
     @Test
@@ -181,7 +182,7 @@ class AcceptInvitationViewModelTest {
         viewModel.onCreateAccountClick()
 
         assertEquals(tooShort, viewModel.uiState.value)
-        assertEquals(Res.string.accept_invitation_password_too_short, tooShort.repeatPasswordErrorMessage)
+        assertEquals(Res.string.common_password_too_short, tooShort.repeatPasswordErrorMessage)
         assertEquals(emptyList(), invitations.accepted)
     }
 

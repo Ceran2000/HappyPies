@@ -10,11 +10,13 @@ import pl.ceranka.happypies.ui.screen.add_edit_report.EditReportViewModel
 import pl.ceranka.happypies.ui.screen.add_edit_report.ReportMediaPreparer
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsViewModel
 import pl.ceranka.happypies.ui.screen.client_list.ClientListViewModel
+import pl.ceranka.happypies.ui.screen.forgot_password.ForgotPasswordViewModel
 import pl.ceranka.happypies.ui.screen.client_home.ClientHomeViewModel
 import pl.ceranka.happypies.ui.screen.invitation_code.InvitationCodeViewModel
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientViewModel
 import pl.ceranka.happypies.ui.screen.login.LoginViewModel
 import pl.ceranka.happypies.ui.screen.report_details.ReportDetailsViewModel
+import pl.ceranka.happypies.ui.screen.reset_password.ResetPasswordViewModel
 
 val viewModelModule = module {
     factory { ReportMediaPreparer(get(), get()) }
@@ -25,6 +27,8 @@ val viewModelModule = module {
     viewModelOf(::InviteClientViewModel)
     viewModelOf(::InvitationCodeViewModel)
     viewModel { params -> AcceptInvitationViewModel(get(), get(), code = params.get()) }
+    viewModel { params -> ForgotPasswordViewModel(get(), initialEmail = params.get()) }
+    viewModel { params -> ResetPasswordViewModel(get(), code = params.get()) }
     viewModel { params -> ClientDetailsViewModel(get(), get(), get(), clientId = params.get()) }
     viewModel { params -> ClientHomeViewModel(get(), get(), get(), get(), clientId = params.get()) }
     viewModel { (clientId: String, reportId: String) -> ReportDetailsViewModel(get(), get(), get(), get(), clientId, reportId) }

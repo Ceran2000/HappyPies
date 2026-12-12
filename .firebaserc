@@ -7,6 +7,9 @@
       "hosting": {
         "invitations": [
           "dev-happypies"
+        ],
+        "auth-links": [
+          "happypies-dev"
         ]
       }
     }

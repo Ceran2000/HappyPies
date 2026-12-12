@@ -23,6 +23,9 @@ private class ListenerOnlyAuthManager : AuthManager {
 
     override suspend fun signIn(email: String, password: String) = Unit
     override suspend fun signOut() = Unit
+    override suspend fun sendPasswordResetEmail(email: String) = Unit
+    override suspend fun verifyPasswordResetCode(code: String) = "anna@przyklad.pl"
+    override suspend fun confirmPasswordReset(code: String, newPassword: String) = Unit
 
     override fun addAuthStateListener(listener: AuthStateListener): ListenerHandle {
         listeners += listener

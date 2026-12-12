@@ -6,7 +6,7 @@
 
 ## 📍 Teraz
 
-**Faza 1 — MVP** · następny branch do ustalenia z pozostałych pozycji „Na koniec MVP”. Poprzednio: `feature/delete-client` zmergowane 2026-12-06 (`bd577a9`): trener usuwa klienta, klient usuwa swoje konto (FR-04)
+**Faza 1 — MVP** · w trakcie: `feature/password-reset` (od 2026-12-07): reset hasła (FR-23), faza 1 z ogólnymi błędami gotowa w kodzie, czeka na konfigurację konsoli i testy ręczne; faza 2: klasyfikacja błędów Auth. Poprzednio: `feature/delete-client` zmergowane 2026-12-06 (`bd577a9`): trener usuwa klienta, klient usuwa swoje konto (FR-04)
 
 Najbliższe kroki:
 1. ✅ Koin multiplatform wdrożony, przetestowany i zmergowany do `main`
@@ -77,7 +77,8 @@ Jeden typ raportu, bez podziału na raporty trenera i klienta (ADR 0004). Po MVP
 - ✅ Sprzątanie osieroconych plików (ADR 0014, 2026-11-22; ręczne uruchomienie w Cloud Scheduler OK): `cleanUpOrphanedMedia` (`onSchedule`, poniedziałki 3:00 czasu polskiego, `europe-west1`, 1 z 3 darmowych zadań Cloud Scheduler na konto rozliczeniowe) listuje pliki `clients/*/media/*` starsze niż 7 dni i kasuje te, do których nie odwołuje się żaden raport klienta (raporty czytane tylko dla klientów z kandydatami). 7 dni, bo zapis raportu może czekać w kolejce offline Firestore kilka dni po uploadzie. Wspólna reguła ścieżki w `functions/src/mediaPath.ts`
 
 **Konta i profil**
-- ⏳ Reset hasła i wylogowanie (FR-23, FR-24)
+- 🔄 Reset hasła (FR-23, `feature/password-reset`, ADR 0017): „Nie pamiętasz hasła?” na logowaniu → mail Firebase z `ActionCodeSettings` (`handleCodeInApp`, link `<projectId>.firebaseapp.com/__/auth/links`) → Android otwiera ekran „Nowe hasło” (App Link), iOS i komputer formularz Firebase po polsku (własny action URL zablokowany przez Firebase: `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`); po zmianie automatyczne logowanie. Faza 1 (ogólne błędy) w kodzie, testy i build Android/iOS OK; faza 2: klasyfikacja błędów Auth w moście
+- ✅ Wylogowanie (FR-24): już jest w nagłówku listy klientów, w menu inicjałów klienta i na ekranie „konto niedostępne”, zawsze z potwierdzeniem; osobny ekran „Ustawienia” niepotrzebny
 - ⏳ Komunikaty błędów logowania wg rodzaju (złe hasło, nieznane konto, brak sieci, zbyt wiele prób). Dziś jeden ogólny komunikat, bo błędy Firebase Auth są różne na Androidzie i iOS; wymaga klasyfikacji w moście, jak w `FirestoreGateway`
 - ⏳ Profil klienta: lista psów (imię, rasa) edytowana przez klienta; trener widzi ją w szczegółach klienta; bez wpływu na raporty (FR-26)
 
@@ -129,7 +130,9 @@ Do uzgodnienia z trenerem po MVP.
 
 ## Publikacja 🚀 ⏳
 
-- ⏳ Nowy projekt Firebase na koncie trenera (RODO) przed prawdziwymi danymi
+- ⏳ Nowy projekt Firebase na koncie trenera (RODO) przed prawdziwymi danymi. Reset hasła (ADR 0017): `authLinkHost` = `<projectId>.firebaseapp.com` w `AppEnvironment.PROD` (`buildSrc/src/main/kotlin/AppConfig.kt`), target `auth-links` w `.firebaserc`, deploy Hostingu na obie strony (`assetlinks.json` z odciskiem klucza wydania)
+- ⏳ Środowiska dev/prod niezależne od typu builda (decyzja 2026-12-12, przy pojawieniu się prod): dziś debug = dev, release = prod na Androidzie, a iOS ma na sztywno `AppEnvironment.DEV` w `sharedLogic/build.gradle.kts`. Docelowo `productFlavors` `dev`/`prod` na Androidzie (osobne `google-services.json`) i konfiguracje Xcode z `.xcconfig` na iOS (osobne `GoogleService-Info.plist`, środowisko dla `IosAppConfig` z konfiguracji). Przy okazji rozważyć przeniesienie `buildSrc` do `build-logic` (`includeBuild`)
+- ⏳ Po założeniu płatnego konta Apple: Universal Links (Associated Domains) dla `/i/` i `/__/auth/links` (+ `iOSBundleId` w `ActionCodeSettings`)
 - ⏳ Konta deweloperskie Google Play / App Store (zakłada i opłaca trener)
 - ⏳ Pierwsza publikacja w sklepach (szczegóły: `plan.md` §7)
 

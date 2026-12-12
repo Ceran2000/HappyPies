@@ -32,6 +32,7 @@ import pl.ceranka.happypies.navigation.Route
 import pl.ceranka.happypies.navigation.requiredBackStack
 import pl.ceranka.happypies.navigation.routeSavedStateConfiguration
 import pl.ceranka.happypies.ui.common.AccountUnavailableScreen
+import pl.ceranka.happypies.ui.common.EventEffect
 import pl.ceranka.happypies.ui.common.toUserMessage
 import pl.ceranka.happypies.ui.screen.accept_invitation.AcceptInvitationScreen
 import pl.ceranka.happypies.ui.screen.add_edit_report.AddReportScreen
@@ -39,10 +40,12 @@ import pl.ceranka.happypies.ui.screen.add_edit_report.EditReportScreen
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsScreen
 import pl.ceranka.happypies.ui.screen.client_home.ClientHomeScreen
 import pl.ceranka.happypies.ui.screen.client_list.ClientListScreen
+import pl.ceranka.happypies.ui.screen.forgot_password.ForgotPasswordScreen
 import pl.ceranka.happypies.ui.screen.invitation_code.InvitationCodeScreen
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientScreen
 import pl.ceranka.happypies.ui.screen.login.LoginScreen
 import pl.ceranka.happypies.ui.screen.report_details.ReportDetailsScreen
+import pl.ceranka.happypies.ui.screen.reset_password.ResetPasswordScreen
 import pl.ceranka.happypies.ui.theme.HappyPiesTheme
 
 @Composable
@@ -53,7 +56,6 @@ fun App() {
         // Restored after process death; kept as long as the account allows it.
         val backStack = rememberNavBackStack(routeSavedStateConfiguration, Route.Login)
         val accountState by viewModel.accountState.collectAsStateWithLifecycle()
-        val pendingInvitationCode by viewModel.pendingInvitationCode.collectAsStateWithLifecycle()
 
         // Navigation follows the account: signing in and out (also outside the app) moves the back stack.
         val requiredStack = requiredBackStack(accountState, backStack)
@@ -62,6 +64,11 @@ fun App() {
                 backStack.clear()
                 backStack.addAll(it)
             }
+        }
+
+        EventEffect(viewModel.linkRoutes) { route ->
+            backStack.clear()
+            backStack.addAll(listOf(Route.Login, route))
         }
 
         Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -76,8 +83,6 @@ fun App() {
                     state == AccountState.Loading || requiredStack != null -> LoadingScreen()
                     else -> AppNavDisplay(
                         backStack = backStack,
-                        pendingInvitationCode = pendingInvitationCode,
-                        onInvitationOpened = viewModel::onInvitationOpened,
                         onLogout = viewModel::onLogoutClick
                     )
                 }
@@ -96,21 +101,8 @@ private fun LoadingScreen() {
 @Composable
 private fun AppNavDisplay(
     backStack: NavBackStack<NavKey>,
-    pendingInvitationCode: String?,
-    onInvitationOpened: () -> Unit,
     onLogout: () -> Unit
 ) {
-    // Only a signed-out screen opens an invitation link; the code waits until one is shown.
-    if (backStack.lastOrNull() is Route.SignedOut) {
-        LaunchedEffect(pendingInvitationCode) {
-            pendingInvitationCode?.let { code ->
-                backStack.clear()
-                backStack.addAll(listOf(Route.Login, Route.AcceptInvitation(code)))
-                onInvitationOpened()
-            }
-        }
-    }
-
     val onNavigateBack: () -> Unit = {
         backStack.removeLastOrNull()
     }
@@ -133,7 +125,23 @@ private fun AppNavDisplay(
         predictivePopTransitionSpec = { popTransition() },
         entryProvider = entryProvider {
             entry<Route.Login> {
-                LoginScreen(onHaveInvitationClick = { backStack.add(Route.InvitationCode) })
+                LoginScreen(
+                    onForgotPasswordClick = { email -> backStack.add(Route.ForgotPassword(email)) },
+                    onHaveInvitationClick = { backStack.add(Route.InvitationCode) }
+                )
+            }
+            entry<Route.ForgotPassword> { route ->
+                ForgotPasswordScreen(
+                    email = route.email,
+                    onBack = onNavigateBack,
+                    onBackToLogin = onNavigateBackToLogin
+                )
+            }
+            entry<Route.ResetPassword> { route ->
+                ResetPasswordScreen(
+                    code = route.code,
+                    onBack = onNavigateBack
+                )
             }
             entry<Route.InvitationCode> {
                 InvitationCodeScreen(

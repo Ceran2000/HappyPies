@@ -12,6 +12,8 @@ class RouteSavedStateTest {
             Route.Login,
             Route.InvitationCode,
             Route.AcceptInvitation("ABCD2345"),
+            Route.ForgotPassword("anna@przyklad.pl"),
+            Route.ResetPassword("oob-code"),
             Route.ClientList,
             Route.InviteClient,
             Route.ClientHome("client-1"),

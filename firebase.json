@@ -16,10 +16,20 @@
     "auth": { "port": 9099 },
     "firestore": { "port": 8080 }
   },
-  "hosting": {
-    "target": "invitations",
-    "public": "hosting",
-    "ignore": ["**/node_modules/**"],
-    "rewrites": [{ "source": "/i/**", "destination": "/invitation.html" }]
-  }
+  "hosting": [
+    {
+      "target": "invitations",
+      "public": "hosting",
+      "ignore": ["**/node_modules/**"],
+      "rewrites": [
+        { "source": "/i/**", "destination": "/invitation.html" },
+        { "source": "/password-changed", "destination": "/password-changed.html" }
+      ]
+    },
+    {
+      "target": "auth-links",
+      "public": "hosting",
+      "ignore": ["**/node_modules/**", "**/*.html"]
+    }
+  ]
 }

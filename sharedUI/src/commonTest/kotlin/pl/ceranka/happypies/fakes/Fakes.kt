@@ -110,6 +110,34 @@ class FakeAuthManager : AuthManager {
         signOuts++
     }
 
+    var sendPasswordResetError: Exception? = null
+    var pendingPasswordResetEmail: CompletableDeferred<Unit>? = null
+    val passwordResetEmails = mutableListOf<String>()
+
+    override suspend fun sendPasswordResetEmail(email: String) {
+        passwordResetEmails += email
+        pendingPasswordResetEmail?.await()
+        sendPasswordResetError?.let { throw it }
+    }
+
+    var passwordResetAccountEmail = "anna@przyklad.pl"
+    var verifyPasswordResetCodeError: Exception? = null
+    val verifiedPasswordResetCodes = mutableListOf<String>()
+
+    override suspend fun verifyPasswordResetCode(code: String): String {
+        verifiedPasswordResetCodes += code
+        verifyPasswordResetCodeError?.let { throw it }
+        return passwordResetAccountEmail
+    }
+
+    var confirmPasswordResetError: Exception? = null
+    val confirmedPasswordResets = mutableListOf<Pair<String, String>>()
+
+    override suspend fun confirmPasswordReset(code: String, newPassword: String) {
+        confirmedPasswordResets += code to newPassword
+        confirmPasswordResetError?.let { throw it }
+    }
+
     override fun addAuthStateListener(listener: AuthStateListener) = ListenerHandle {}
 }
 

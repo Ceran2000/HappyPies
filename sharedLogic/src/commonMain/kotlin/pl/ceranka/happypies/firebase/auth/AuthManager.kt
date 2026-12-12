@@ -15,6 +15,16 @@ interface AuthManager {
     @Throws(Exception::class)
     suspend fun signOut()
 
+    @Throws(Exception::class)
+    suspend fun sendPasswordResetEmail(email: String)
+
+    /** Returns the email of the account the code resets. */
+    @Throws(Exception::class)
+    suspend fun verifyPasswordResetCode(code: String): String
+
+    @Throws(Exception::class)
+    suspend fun confirmPasswordReset(code: String, newPassword: String)
+
     fun addAuthStateListener(listener: AuthStateListener): ListenerHandle
 }
 
