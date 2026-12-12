@@ -69,12 +69,15 @@ class ResetPasswordViewModel(
             return
         }
         form.update { it.copy(isSaving = true, isPasswordTooShort = false, saveErrorMessage = null) }
-        viewModelScope.launch { resetPassword() }
+        viewModelScope.launch {
+            val email = resetPassword() ?: return@launch
+            signIn(email)
+        }
     }
 
-    private suspend fun resetPassword() {
-        // The code gives the email again, so saving does not read the screen state.
-        val email = try {
+    // Returns the email from the code (not from the screen state); null when the reset failed and the error is shown.
+    private suspend fun resetPassword(): String? =
+        try {
             val email = authManager.verifyPasswordResetCode(code)
             authManager.confirmPasswordReset(code, password)
             email
@@ -83,8 +86,10 @@ class ResetPasswordViewModel(
         } catch (e: Exception) {
             log.e(e) { "Resetting the password failed" }
             showSaveError(Res.string.reset_password_save_failed)
-            return
+            null
         }
+
+    private suspend fun signIn(email: String) {
         try {
             authManager.signIn(email, password)
         } catch (e: CancellationException) {
