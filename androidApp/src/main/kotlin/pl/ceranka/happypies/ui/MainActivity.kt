@@ -34,12 +34,22 @@ class MainActivity : ComponentActivity(), KoinComponent {
     }
 
     private fun openLink(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
         val uri = intent.data ?: return
-        val path = uri.path ?: return
-        if (intent.action == Intent.ACTION_VIEW && isAppLink(uri)) {
-            appLinks.open(path)
+        val link = when {
+            isLinkOf(uri, BuildConfig.APP_LINK_HOST) -> uri
+            isLinkOf(uri, BuildConfig.AUTH_LINK_HOST) -> uri.wrappedAuthLink() ?: return
+            else -> return
         }
+        val path = link.path ?: return
+        appLinks.open(path, link.queryParameters())
     }
 
-    private fun isAppLink(uri: Uri): Boolean = uri.scheme == "https" && uri.host == BuildConfig.APP_LINK_HOST
+    private fun isLinkOf(uri: Uri, host: String): Boolean = uri.scheme == "https" && uri.host == host
 }
+
+// Firebase wraps the email action link: /__/auth/links?link=<action link>.
+private fun Uri.wrappedAuthLink(): Uri? = getQueryParameter("link")?.let { Uri.parse(it) }
+
+private fun Uri.queryParameters(): Map<String, String> =
+    queryParameterNames.mapNotNull { name -> getQueryParameter(name)?.let { name to it } }.toMap()

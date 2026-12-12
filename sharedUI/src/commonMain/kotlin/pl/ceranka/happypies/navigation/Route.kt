@@ -22,6 +22,12 @@ sealed interface Route : NavKey {
     data class AcceptInvitation(val code: String) : SignedOut
 
     @Serializable
+    data class ForgotPassword(val email: String) : SignedOut
+
+    @Serializable
+    data class ResetPassword(val code: String) : SignedOut
+
+    @Serializable
     data object ClientList : SignedIn
 
     @Serializable

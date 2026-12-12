@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.login_email
+import happypies.sharedui.generated.resources.login_forgot_password
 import happypies.sharedui.generated.resources.login_have_invitation
 import happypies.sharedui.generated.resources.login_password
 import happypies.sharedui.generated.resources.login_sign_in
@@ -41,7 +42,10 @@ import pl.ceranka.happypies.ui.common.clearFocusOnTap
 import pl.ceranka.happypies.ui.common.filledFieldColors
 
 @Composable
-fun LoginScreen(onHaveInvitationClick: () -> Unit) {
+fun LoginScreen(
+    onForgotPasswordClick: (String) -> Unit,
+    onHaveInvitationClick: () -> Unit
+) {
     val viewModel = koinViewModel<LoginViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -50,6 +54,7 @@ fun LoginScreen(onHaveInvitationClick: () -> Unit) {
         passwordState = viewModel.passwordState,
         uiState = uiState,
         onSignIn = viewModel::onSignIn,
+        onForgotPasswordClick = { onForgotPasswordClick(viewModel.emailState.text.toString()) },
         onHaveInvitationClick = onHaveInvitationClick
     )
 }
@@ -60,6 +65,7 @@ private fun LoginContent(
     passwordState: TextFieldState,
     uiState: LoginUiState,
     onSignIn: () -> Unit,
+    onForgotPasswordClick: () -> Unit,
     onHaveInvitationClick: () -> Unit
 ) {
     val isLoading = uiState is LoginUiState.Loading
@@ -67,6 +73,7 @@ private fun LoginContent(
         derivedStateOf { emailState.text.isNotEmpty() && passwordState.text.isNotEmpty() }
     }
     val signInButtonEnabled = !isLoading && fieldsFilled
+    val forgotPasswordButtonEnabled = !isLoading
     val haveInvitationButtonEnabled = !isLoading
     val showError = uiState is LoginUiState.Error
 
@@ -100,6 +107,13 @@ private fun LoginContent(
             colors = filledFieldColors(),
             modifier = Modifier.fillMaxWidth()
         )
+        TextButton(
+            onClick = onForgotPasswordClick,
+            enabled = forgotPasswordButtonEnabled,
+            modifier = Modifier.align(Alignment.End)
+        ) {
+            Text(stringResource(Res.string.login_forgot_password))
+        }
         if (showError) {
             Text(stringResource(uiState.message), color = MaterialTheme.colorScheme.error)
         }

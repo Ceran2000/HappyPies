@@ -2,19 +2,24 @@ package pl.ceranka.happypies
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.plus
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.ceranka.happypies.data.account.AccountState
 import pl.ceranka.happypies.fakes.FakeAccountRepository
 import pl.ceranka.happypies.fakes.FakeAuthManager
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.infrastructure.app_links.AppLinks
+import pl.ceranka.happypies.navigation.Route
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModelTest {
@@ -29,6 +34,14 @@ class AppViewModelTest {
     fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel(account: FakeAccountRepository) = AppViewModel(account, authManager, appLinks)
+
+    private fun TestScope.linkRoutesOf(viewModel: AppViewModel): List<Route.SignedOut> {
+        val routes = mutableListOf<Route.SignedOut>()
+        viewModel.linkRoutes
+            .onEach { routes.add(it) }
+            .launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        return routes
+    }
 
     @Test
     fun retriesLoadingTheAccount() {
@@ -47,75 +60,111 @@ class AppViewModelTest {
     }
 
     @Test
-    fun keepsThePendingInvitationCodeForASignedOutUser() {
-        val viewModel = viewModel(FakeAccountRepository(AccountState.SignedOut()))
+    fun sendsTheInvitationRouteToASignedOutUser() = runTest {
+        val routes = linkRoutesOf(viewModel(FakeAccountRepository(AccountState.SignedOut())))
 
-        appLinks.open(LINK_PATH)
+        appLinks.open(INVITATION_PATH, emptyMap())
 
-        assertEquals(CODE, viewModel.pendingInvitationCode.value)
+        assertEquals(listOf(Route.AcceptInvitation(CODE)), routes)
     }
 
     @Test
-    fun keepsThePendingInvitationCodeWhileTheAccountIsLoading() {
-        val viewModel = viewModel(FakeAccountRepository(AccountState.Loading))
-
-        appLinks.open(LINK_PATH)
-
-        assertEquals(CODE, viewModel.pendingInvitationCode.value)
-    }
-
-    @Test
-    fun dropsThePendingInvitationCodeWhenTheAccountTurnsOutSignedIn() {
+    fun sendsTheRouteOnceTheLoadingAccountTurnsOutSignedOut() = runTest {
         val account = FakeAccountRepository(AccountState.Loading)
-        val viewModel = viewModel(account)
-        appLinks.open(LINK_PATH)
-
-        account.state.value = AccountState.SignedIn(trainer)
-
-        assertNull(viewModel.pendingInvitationCode.value)
-    }
-
-    @Test
-    fun ignoresALinkOpenedWhileSignedIn() {
-        val account = FakeAccountRepository(AccountState.SignedIn(trainer))
-        val viewModel = viewModel(account)
-        appLinks.open(LINK_PATH)
+        val routes = linkRoutesOf(viewModel(account))
+        appLinks.open(INVITATION_PATH, emptyMap())
 
         account.state.value = AccountState.SignedOut()
 
-        assertNull(viewModel.pendingInvitationCode.value)
+        assertEquals(listOf(Route.AcceptInvitation(CODE)), routes)
     }
 
     @Test
-    fun ignoresAPathWithoutACode() {
-        val viewModel = viewModel(FakeAccountRepository(AccountState.SignedOut()))
+    fun dropsTheLinkWhenTheLoadingAccountTurnsOutSignedIn() = runTest {
+        val account = FakeAccountRepository(AccountState.Loading)
+        val routes = linkRoutesOf(viewModel(account))
+        appLinks.open(INVITATION_PATH, emptyMap())
 
-        appLinks.open("/i/ABC")
+        account.state.value = AccountState.SignedIn(trainer)
+        account.state.value = AccountState.SignedOut()
 
-        assertNull(viewModel.pendingInvitationCode.value)
+        assertEquals(emptyList(), routes)
     }
 
     @Test
-    fun keepsALinkOpenedBeforeTheViewModelExists() {
-        appLinks.open(LINK_PATH)
+    fun dropsTheLinkWhenTheAccountIsUnavailable() = runTest {
+        val account = FakeAccountRepository(AccountState.Unavailable(Exception("offline")))
+        val routes = linkRoutesOf(viewModel(account))
+        appLinks.open(INVITATION_PATH, emptyMap())
 
-        val viewModel = viewModel(FakeAccountRepository(AccountState.SignedOut()))
+        account.state.value = AccountState.SignedOut()
 
-        assertEquals(CODE, viewModel.pendingInvitationCode.value)
+        assertEquals(emptyList(), routes)
     }
 
     @Test
-    fun forgetsThePendingInvitationCodeOnceOpened() {
+    fun ignoresALinkOpenedWhileSignedIn() = runTest {
+        val account = FakeAccountRepository(AccountState.SignedIn(trainer))
+        val routes = linkRoutesOf(viewModel(account))
+        appLinks.open(INVITATION_PATH, emptyMap())
+
+        account.state.value = AccountState.SignedOut()
+
+        assertEquals(emptyList(), routes)
+    }
+
+    @Test
+    fun ignoresAPathWithoutACode() = runTest {
+        val routes = linkRoutesOf(viewModel(FakeAccountRepository(AccountState.SignedOut())))
+
+        appLinks.open("/i/ABC", emptyMap())
+
+        assertEquals(emptyList(), routes)
+    }
+
+    @Test
+    fun keepsALinkOpenedBeforeTheViewModelExists() = runTest {
+        appLinks.open(INVITATION_PATH, emptyMap())
         val viewModel = viewModel(FakeAccountRepository(AccountState.SignedOut()))
-        appLinks.open(LINK_PATH)
 
-        viewModel.onInvitationOpened()
+        val routes = linkRoutesOf(viewModel)
 
-        assertNull(viewModel.pendingInvitationCode.value)
+        assertEquals(listOf(Route.AcceptInvitation(CODE)), routes)
+    }
+
+    @Test
+    fun keepsTheRouteUntilTheUiCollectsIt() = runTest {
+        val viewModel = viewModel(FakeAccountRepository(AccountState.SignedOut()))
+        appLinks.open(INVITATION_PATH, emptyMap())
+
+        val routes = linkRoutesOf(viewModel)
+
+        assertEquals(listOf(Route.AcceptInvitation(CODE)), routes)
+    }
+
+    @Test
+    fun sendsThePasswordResetRouteToASignedOutUser() = runTest {
+        val routes = linkRoutesOf(viewModel(FakeAccountRepository(AccountState.SignedOut())))
+
+        appLinks.open(RESET_PATH, resetParameters)
+
+        assertEquals(listOf(Route.ResetPassword(RESET_CODE)), routes)
+    }
+
+    @Test
+    fun ignoresAnotherFirebaseAction() = runTest {
+        val routes = linkRoutesOf(viewModel(FakeAccountRepository(AccountState.SignedOut())))
+
+        appLinks.open(RESET_PATH, resetParameters + ("mode" to "verifyEmail"))
+
+        assertEquals(emptyList(), routes)
     }
 
     private companion object {
         const val CODE = "ABCD2345"
-        const val LINK_PATH = "/i/$CODE"
+        const val INVITATION_PATH = "/i/$CODE"
+        const val RESET_CODE = "oob-code-123"
+        const val RESET_PATH = "/__/auth/action"
+        val resetParameters = mapOf("mode" to "resetPassword", "oobCode" to RESET_CODE)
     }
 }

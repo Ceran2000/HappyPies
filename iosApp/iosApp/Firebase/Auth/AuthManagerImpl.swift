@@ -21,6 +21,26 @@ final class AuthManagerImpl: AuthManager {
         try auth.signOut()
     }
 
+    func sendPasswordResetEmail(email: String) async throws {
+        try await auth.sendPasswordReset(withEmail: email, actionCodeSettings: passwordResetLinkSettings())
+    }
+
+    func verifyPasswordResetCode(code: String) async throws -> String {
+        try await auth.verifyPasswordResetCode(code)
+    }
+
+    func confirmPasswordReset(code: String, newPassword: String) async throws {
+        try await auth.confirmPasswordReset(withCode: code, newPassword: newPassword)
+    }
+
+    private func passwordResetLinkSettings() -> ActionCodeSettings {
+        let settings = ActionCodeSettings()
+        settings.url = URL(string: IosAppConfig.shared.PASSWORD_RESET_CONTINUE_URL)
+        settings.handleCodeInApp = true
+        settings.setAndroidPackageName(IosAppConfig.shared.ANDROID_PACKAGE_NAME, installIfNotAvailable: false, minimumVersion: nil)
+        return settings
+    }
+
     func addAuthStateListener(listener: AuthStateListener) -> ListenerHandle {
         let handle = auth.addStateDidChangeListener { _, _ in
             listener.onAuthStateChanged()

@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
 }
 
+val generateIosAppConfig by tasks.registering(GenerateIosAppConfig::class) {
+    environment = AppEnvironment.DEV
+    outputDir = layout.buildDirectory.dir("generated/appConfig/iosMain/kotlin")
+}
+
 kotlin {
     listOf(
         iosArm64(),
@@ -28,6 +33,9 @@ kotlin {
     }
     
     sourceSets {
+        iosMain {
+            kotlin.srcDir(generateIosAppConfig)
+        }
         commonMain.dependencies {
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.kermit)

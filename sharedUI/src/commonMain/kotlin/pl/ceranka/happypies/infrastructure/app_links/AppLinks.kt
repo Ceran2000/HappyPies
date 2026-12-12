@@ -6,10 +6,12 @@ import kotlinx.coroutines.flow.receiveAsFlow
 
 class AppLinks {
 
-    private val channel = Channel<String>(Channel.CONFLATED)
-    val linkPaths: Flow<String> = channel.receiveAsFlow()
+    private val channel = Channel<AppLink>(Channel.CONFLATED)
+    val links: Flow<AppLink> = channel.receiveAsFlow()
 
-    fun open(linkPath: String) {
-        channel.trySend(linkPath)
+    fun open(path: String, parameters: Map<String, String>) {
+        channel.trySend(AppLink(path, parameters))
     }
 }
+
+data class AppLink(val path: String, val parameters: Map<String, String>)

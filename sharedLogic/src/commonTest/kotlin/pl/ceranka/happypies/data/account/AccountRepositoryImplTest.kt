@@ -54,6 +54,12 @@ private class FakeAuthManager : AuthManager {
         authUser = null
     }
 
+    override suspend fun sendPasswordResetEmail(email: String) = Unit
+
+    override suspend fun verifyPasswordResetCode(code: String) = "uid-1@przyklad.pl"
+
+    override suspend fun confirmPasswordReset(code: String, newPassword: String) = Unit
+
     override fun addAuthStateListener(listener: AuthStateListener): ListenerHandle {
         listeners += listener
         listener.onAuthStateChanged()

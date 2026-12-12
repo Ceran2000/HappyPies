@@ -1,3 +1,4 @@
+import com.android.build.api.dsl.ApplicationBuildType
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -39,11 +40,12 @@ android {
     compileSdk = libs.versions.android.compileSdk.get().toInt()
 
     defaultConfig {
-        applicationId = "pl.ceranka.happypies"
+        applicationId = AppConfig.APPLICATION_ID
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+        manifestPlaceholders["passwordChangedPath"] = AppConfig.PASSWORD_CHANGED_PATH
     }
     packaging {
         resources {
@@ -55,19 +57,23 @@ android {
     }
     buildTypes {
         getByName("debug") {
-            val appLinkHost = "dev-happypies.web.app"
-            manifestPlaceholders["appLinkHost"] = appLinkHost
-            buildConfigField("String", "APP_LINK_HOST", "\"$appLinkHost\"")
+            useEnvironment(AppEnvironment.DEV)
         }
         getByName("release") {
             isMinifyEnabled = false
-            val appLinkHost = "happypies.web.app"
-            manifestPlaceholders["appLinkHost"] = appLinkHost
-            buildConfigField("String", "APP_LINK_HOST", "\"$appLinkHost\"")
+            useEnvironment(AppEnvironment.PROD)
         }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+}
+
+fun ApplicationBuildType.useEnvironment(environment: AppEnvironment) {
+    manifestPlaceholders["appLinkHost"] = environment.appLinkHost
+    manifestPlaceholders["authLinkHost"] = environment.authLinkHost
+    buildConfigField("String", "APP_LINK_HOST", "\"${environment.appLinkHost}\"")
+    buildConfigField("String", "AUTH_LINK_HOST", "\"${environment.authLinkHost}\"")
+    buildConfigField("String", "PASSWORD_RESET_CONTINUE_URL", "\"${environment.passwordResetContinueUrl}\"")
 }

@@ -4,19 +4,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import pl.ceranka.happypies.data.account.AccountRepository
 import pl.ceranka.happypies.data.account.AccountState
 import pl.ceranka.happypies.data.invitation.InvitationCode
 import pl.ceranka.happypies.firebase.auth.AuthManager
+import pl.ceranka.happypies.firebase.auth.PasswordResetCode
+import pl.ceranka.happypies.infrastructure.app_links.AppLink
 import pl.ceranka.happypies.infrastructure.app_links.AppLinks
+import pl.ceranka.happypies.navigation.Route
 
 class AppViewModel(
     private val accountRepository: AccountRepository,
@@ -28,8 +31,8 @@ class AppViewModel(
 
     val accountState: StateFlow<AccountState> = accountRepository.state
 
-    private val _pendingInvitationCode = MutableStateFlow<String?>(null)
-    val pendingInvitationCode: StateFlow<String?> = _pendingInvitationCode.asStateFlow()
+    private val _linkRoutes = Channel<Route.SignedOut>(capacity = 1)
+    val linkRoutes: Flow<Route.SignedOut> = _linkRoutes.receiveAsFlow()
 
     fun onRetryClick() {
         accountRepository.retry()
@@ -47,24 +50,21 @@ class AppViewModel(
         }
     }
 
-    fun onInvitationOpened() {
-        _pendingInvitationCode.update { null }
-    }
-
-    private fun onLinkOpened(linkPath: String) {
-        if (accountRepository.state.value is AccountState.SignedIn) return
-        val code = InvitationCode.fromLinkPath(linkPath) ?: return
-        _pendingInvitationCode.update { code }
+    // Only a signed-out user opens a link; while the account loads, the link waits for the outcome.
+    private suspend fun sendLinkRoute(link: AppLink) {
+        val route = routeOf(link) ?: return
+        val settledState = accountRepository.state.first { it != AccountState.Loading }
+        if (settledState !is AccountState.SignedOut) return
+        _linkRoutes.send(route)
     }
 
     init {
-        appLinks.linkPaths
-            .onEach(::onLinkOpened)
-            .launchIn(viewModelScope)
-
-        accountRepository.state
-            .filterIsInstance<AccountState.SignedIn>()
-            .onEach { _pendingInvitationCode.update { null } }
+        appLinks.links
+            .onEach { sendLinkRoute(it) }
             .launchIn(viewModelScope)
     }
 }
+
+private fun routeOf(link: AppLink): Route.SignedOut? =
+    InvitationCode.fromLinkPath(link.path)?.let { Route.AcceptInvitation(it) }
+        ?: PasswordResetCode.fromLink(link.path, link.parameters)?.let { Route.ResetPassword(it) }

@@ -23,10 +23,10 @@ import pl.ceranka.happypies.data.invitation.InvitationException
 import pl.ceranka.happypies.data.invitation.InvitationPreview
 import pl.ceranka.happypies.data.invitation.InvitationRepository
 import pl.ceranka.happypies.firebase.auth.AuthManager
+import pl.ceranka.happypies.ui.common.MIN_PASSWORD_LENGTH
+import pl.ceranka.happypies.ui.common.PasswordsCheck
 import pl.ceranka.happypies.ui.common.formatDate
 import pl.ceranka.happypies.ui.common.toUserMessage
-
-private const val MIN_PASSWORD_LENGTH = 8
 
 class AcceptInvitationViewModel(
     private val invitationRepository: InvitationRepository,
