@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.media.MediaItem
@@ -37,7 +38,7 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
 
     private val log = Logger.withTag("MaterialRepository")
 
-    private val materialsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val created = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val cachedRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val cachedReloads: Flow<Unit> = cachedRefreshes
@@ -63,7 +64,7 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
                 onCachedRefresh = { cachedRefreshes.tryEmit(Unit) }
             )
         }
-        materialsChanged.onEach { sources.invalidate() }.launchIn(this)
+        merge(created, updated, deleted).onEach { sources.invalidate() }.launchIn(this)
         Pager(pagingConfig) { sources() }.flow.collect { send(it) }
     }
 
@@ -72,7 +73,7 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
 
     override suspend fun createMaterial(material: NewMaterial): String {
         val id = gateway.add(Fields.COLLECTION, material.toFields()).documentIdOrThrow()
-        materialsChanged.tryEmit(Unit)
+        created.tryEmit(Unit)
         return id
     }
 
@@ -84,19 +85,16 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
             Fields.UPDATED_AT to ServerTimestamp
         )
         gateway.update(Fields.COLLECTION, materialId, fields).documentIdOrThrow()
-        materialsChanged.tryEmit(Unit)
         updated.tryEmit(materialId)
     }
 
     override suspend fun updateMaterialAccess(materialId: String, clientIds: List<String>) {
         gateway.update(Fields.COLLECTION, materialId, mapOf(Fields.CLIENT_IDS to ArrayValue(clientIds.map { StringValue(it) }))).documentIdOrThrow()
-        materialsChanged.tryEmit(Unit)
         updated.tryEmit(materialId)
     }
 
     override suspend fun deleteMaterial(materialId: String) {
         gateway.delete(Fields.COLLECTION, materialId).documentIdOrThrow()
-        materialsChanged.tryEmit(Unit)
         deleted.tryEmit(Unit)
     }
 
