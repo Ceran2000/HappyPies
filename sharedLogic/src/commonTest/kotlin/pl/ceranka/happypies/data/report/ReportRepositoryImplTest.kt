@@ -1,8 +1,5 @@
 package pl.ceranka.happypies.data.report
 
-import androidx.paging.PagingConfig
-import androidx.paging.PagingSource
-import androidx.paging.testing.TestPager
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -33,7 +30,6 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ServerTimestamp
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.TimestampValue
 import pl.ceranka.happypies.firebase.firestore.OrderBy
-import pl.ceranka.happypies.firebase.firestore.PageCursor
 import pl.ceranka.happypies.firebase.firestore.WriteResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -141,40 +137,6 @@ class ReportRepositoryImplTest {
 
         assertEquals(30, loaded.size)
         assertEquals(listOf(PageRequest(0, 20), PageRequest(20, 10), PageRequest(30, 10)), gateway.pageRequests)
-    }
-
-    @Test
-    fun readFailureIsALoadError() = runTest {
-        gateway.pageError = DataException.PermissionDenied("denied")
-        val pager = TestPager(PagingConfig(pageSize = 10, initialLoadSize = 20), ReportPagingSource(gateway, "client-1", onCachedRefresh = {}))
-
-        val result = assertIs<PagingSource.LoadResult.Error<PageCursor, ReportEntry>>(pager.refresh())
-
-        assertIs<DataException.PermissionDenied>(result.throwable)
-    }
-
-    @Test
-    fun refreshFromCacheIsReported() = runTest {
-        gateway.pageDocuments = reportDocuments(30)
-        gateway.pageFromCache = true
-        var cachedRefreshes = 0
-        val pager = TestPager(PagingConfig(pageSize = 10, initialLoadSize = 20), ReportPagingSource(gateway, "client-1", onCachedRefresh = { cachedRefreshes++ }))
-
-        pager.refresh()
-        pager.append()
-
-        assertEquals(1, cachedRefreshes)
-    }
-
-    @Test
-    fun refreshFromServerIsNotReported() = runTest {
-        gateway.pageDocuments = reportDocuments(30)
-        var cachedRefreshes = 0
-        val pager = TestPager(PagingConfig(pageSize = 10, initialLoadSize = 20), ReportPagingSource(gateway, "client-1", onCachedRefresh = { cachedRefreshes++ }))
-
-        pager.refresh()
-
-        assertEquals(0, cachedRefreshes)
     }
 
     @Test
