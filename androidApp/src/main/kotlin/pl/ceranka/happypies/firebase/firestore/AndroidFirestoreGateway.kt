@@ -69,6 +69,10 @@ class AndroidFirestoreGateway(private val firestore: FirebaseFirestore) : Firest
     private fun CollectionQuery.toPlatformQuery(): Query {
         var request: Query = firestore.collection(collection)
         whereEqualTo.forEach { (field, value) -> request = request.whereEqualTo(field, value.toPlatform()) }
+        whereArrayContains?.let { contains ->
+            val value = checkNotNull(contains.value.toPlatform()) { "CollectionQuery rejects a null array-contains value" }
+            request = request.whereArrayContains(contains.field, value)
+        }
         orderBy.forEach { order ->
             val direction = if (order.descending) Query.Direction.DESCENDING else Query.Direction.ASCENDING
             request = request.orderBy(order.field, direction)

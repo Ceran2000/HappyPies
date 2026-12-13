@@ -3,6 +3,7 @@ package pl.ceranka.happypies.ui.screen.trainer_materials
 import pl.ceranka.happypies.data.material.Material
 import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.MediaType
+import pl.ceranka.happypies.ui.feature.material.MediaCount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

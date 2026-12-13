@@ -3,17 +3,13 @@ package pl.ceranka.happypies.ui.screen.trainer_materials
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -24,9 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -34,21 +28,19 @@ import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.materials_add
 import happypies.sharedui.generated.resources.materials_client_count
 import happypies.sharedui.generated.resources.materials_no_access
-import happypies.sharedui.generated.resources.materials_photo_count
 import happypies.sharedui.generated.resources.materials_title
 import happypies.sharedui.generated.resources.materials_trainer_empty_message
 import happypies.sharedui.generated.resources.materials_trainer_empty_title
 import happypies.sharedui.generated.resources.materials_trainer_subtitle
-import happypies.sharedui.generated.resources.materials_unreadable
-import happypies.sharedui.generated.resources.materials_video_count
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.component.paging.EmptyListCard
 import pl.ceranka.happypies.ui.component.paging.PagingLazyColumn
 import pl.ceranka.happypies.ui.component.paging.pagingItems
+import pl.ceranka.happypies.ui.feature.material.MaterialCardContent
+import pl.ceranka.happypies.ui.feature.material.UnreadableMaterialCard
 import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
@@ -139,65 +131,15 @@ private val MaterialListItem.contentType: String get() = when (this) {
 @Composable
 private fun MaterialCard(material: MaterialListItem.Readable, onClick: () -> Unit) {
     ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        MaterialCardContent(
+            title = material.title,
+            description = material.description,
+            mediaCounts = material.mediaCounts,
+            showMediaSummary = material.showMediaSummary
         ) {
-            Text(
-                text = material.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            material.description?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (material.showMediaSummary) {
-                    MediaSummary(material.mediaCounts, modifier = Modifier.weight(1f))
-                } else {
-                    Spacer(Modifier.weight(1f))
-                }
-                AccessChip(clientCount = material.clientCount, showNoAccessLabel = material.showNoAccessLabel)
-            }
+            AccessChip(clientCount = material.clientCount, showNoAccessLabel = material.showNoAccessLabel)
         }
     }
-}
-
-@Composable
-private fun MediaSummary(mediaCounts: List<MediaCount>, modifier: Modifier) {
-    val parts = mediaCounts.map { it.label() }
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Icon(
-            Icons.Rounded.Videocam,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(16.dp)
-        )
-        Text(
-            text = parts.joinToString(" · "),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun MediaCount.label(): String = when (type) {
-    MediaType.VIDEO -> pluralStringResource(Res.plurals.materials_video_count, count, count)
-    MediaType.PHOTO -> pluralStringResource(Res.plurals.materials_photo_count, count, count)
 }
 
 @Composable
@@ -215,18 +157,6 @@ private fun AccessChip(clientCount: Int, showNoAccessLabel: Boolean) {
             },
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun UnreadableMaterialCard() {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(Res.string.materials_unreadable),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp)
         )
     }
 }

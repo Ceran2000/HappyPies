@@ -12,6 +12,7 @@ import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.media.MediaFirestoreFields
 import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.MediaType
+import pl.ceranka.happypies.firebase.firestore.ArrayContains
 import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.FakeFirestoreGateway
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
@@ -124,6 +125,26 @@ class MaterialRepositoryImplTest {
                 CollectionQuery(
                     collection = "materials",
                     whereEqualTo = mapOf(MaterialFirestoreFields.TRAINER_ID to StringValue("trainer-1")),
+                    orderBy = listOf(OrderBy(MaterialFirestoreFields.CREATED_AT, descending = true)),
+                    limit = 20
+                )
+            ),
+            gateway.pageQueries
+        )
+    }
+
+    @Test
+    fun loadsTheClientsMaterialsNewestFirst() = runTest {
+        gateway.pageDocuments = listOf(materialDocument("m1"), materialDocument("m2"))
+
+        val loaded = repository.clientMaterials("client-1").asSnapshot()
+
+        assertEquals(listOf("m1", "m2"), loaded.map { it.id })
+        assertEquals(
+            listOf(
+                CollectionQuery(
+                    collection = "materials",
+                    whereArrayContains = ArrayContains(MaterialFirestoreFields.CLIENT_IDS, StringValue("client-1")),
                     orderBy = listOf(OrderBy(MaterialFirestoreFields.CREATED_AT, descending = true)),
                     limit = 20
                 )

@@ -77,6 +77,9 @@ final class IosFirestoreGateway: FirestoreGateway {
         for (field, value) in query.whereEqualTo {
             request = request.whereField(field, isEqualTo: try toPlatform(value))
         }
+        if let contains = query.whereArrayContains {
+            request = request.whereField(contains.field, arrayContains: try toPlatform(contains.value))
+        }
         for order in query.orderBy {
             request = request.order(by: order.field, descending: order.descending)
         }

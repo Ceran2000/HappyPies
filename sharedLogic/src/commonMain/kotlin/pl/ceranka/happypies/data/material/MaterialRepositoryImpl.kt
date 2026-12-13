@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.onEach
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.toFirestoreValue
+import pl.ceranka.happypies.firebase.firestore.ArrayContains
 import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.DocumentReader
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
@@ -47,11 +48,17 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
     private val updated = MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val materialUpdates: Flow<String> = updated
 
-    override fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>> = channelFlow {
+    override fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>> =
+        materials { limit -> trainerMaterialsQuery(trainerId, limit) }
+
+    override fun clientMaterials(clientId: String): Flow<PagingData<MaterialEntry>> =
+        materials { limit -> clientMaterialsQuery(clientId, limit) }
+
+    private fun materials(firstPageQuery: (limit: Int) -> CollectionQuery): Flow<PagingData<MaterialEntry>> = channelFlow {
         val sources = InvalidatingPagingSourceFactory {
             FirestorePagingSource(
                 gateway = gateway,
-                firstPageQuery = { limit -> trainerMaterialsQuery(trainerId, limit) },
+                firstPageQuery = firstPageQuery,
                 toItem = { it.toMaterialEntry() },
                 onCachedRefresh = { cachedRefreshes.tryEmit(Unit) }
             )
@@ -104,6 +111,13 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
 private fun trainerMaterialsQuery(trainerId: String, limit: Int) = CollectionQuery(
     collection = Fields.COLLECTION,
     whereEqualTo = mapOf(Fields.TRAINER_ID to StringValue(trainerId)),
+    orderBy = listOf(OrderBy(Fields.CREATED_AT, descending = true)),
+    limit = limit
+)
+
+private fun clientMaterialsQuery(clientId: String, limit: Int) = CollectionQuery(
+    collection = Fields.COLLECTION,
+    whereArrayContains = ArrayContains(Fields.CLIENT_IDS, StringValue(clientId)),
     orderBy = listOf(OrderBy(Fields.CREATED_AT, descending = true)),
     limit = limit
 )

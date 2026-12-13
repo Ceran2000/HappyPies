@@ -296,6 +296,11 @@ class FakeMaterialRepository : MaterialRepository {
         emit(PagingData.from(materials, sourceLoadStates = LoadStates(refresh = loaded, prepend = loaded, append = loaded)))
     }
 
+    override fun clientMaterials(clientId: String): Flow<PagingData<MaterialEntry>> = flow {
+        val loaded = LoadState.NotLoading(endOfPaginationReached = true)
+        emit(PagingData.from(materials, sourceLoadStates = LoadStates(refresh = loaded, prepend = loaded, append = loaded)))
+    }
+
     val created = mutableListOf<NewMaterial>()
     var createError: Exception? = null
 

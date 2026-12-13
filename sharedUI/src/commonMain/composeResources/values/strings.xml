@@ -206,6 +206,8 @@
     <string name="materials_title">Materiały</string>
     <string name="materials_trainer_subtitle">Filmy i zdjęcia dla wybranych klientów</string>
     <string name="materials_client_subtitle">Udostępnione przez trenera</string>
+    <string name="materials_client_empty_title">Nie masz jeszcze materiałów</string>
+    <string name="materials_client_empty_message">Gdy trener udostępni Ci filmy lub zdjęcia z ćwiczeniami, pojawią się tutaj.</string>
     <string name="materials_add">Dodaj materiał</string>
     <string name="materials_trainer_empty_title">Nie masz jeszcze materiałów</string>
     <string name="materials_trainer_empty_message">Dodaj film lub zdjęcia z ćwiczeniem, a potem wybierz klientów, którzy je zobaczą.</string>

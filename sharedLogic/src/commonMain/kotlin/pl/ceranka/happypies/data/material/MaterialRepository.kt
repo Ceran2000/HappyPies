@@ -9,7 +9,10 @@ interface MaterialRepository {
     /** The trainer's materials, newest first, in pages; a malformed one comes as [MaterialEntry.Unreadable]. */
     fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>>
 
-    /** Emits when [trainerMaterials] reloaded from the device cache because the server was unreachable. */
+    /** The materials the client has access to, newest first, in pages; a malformed one comes as [MaterialEntry.Unreadable]. */
+    fun clientMaterials(clientId: String): Flow<PagingData<MaterialEntry>>
+
+    /** Emits when a material list reloaded from the device cache because the server was unreachable. */
     val cachedReloads: Flow<Unit>
 
     /** Emits after this app deleted a material. */

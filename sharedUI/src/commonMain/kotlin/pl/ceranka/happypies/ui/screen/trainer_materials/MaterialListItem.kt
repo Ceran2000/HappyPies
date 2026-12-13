@@ -2,7 +2,8 @@ package pl.ceranka.happypies.ui.screen.trainer_materials
 
 import pl.ceranka.happypies.data.material.Material
 import pl.ceranka.happypies.data.material.MaterialEntry
-import pl.ceranka.happypies.data.media.MediaType
+import pl.ceranka.happypies.ui.feature.material.MediaCount
+import pl.ceranka.happypies.ui.feature.material.mediaCounts
 
 sealed interface MaterialListItem {
     val id: String
@@ -22,9 +23,7 @@ sealed interface MaterialListItem {
                 id = material.id,
                 title = material.title,
                 description = material.description,
-                mediaCounts = listOf(MediaType.VIDEO, MediaType.PHOTO)
-                    .map { type -> MediaCount(type, material.media.count { it.type == type }) }
-                    .filter { it.count > 0 },
+                mediaCounts = material.media.mediaCounts(),
                 clientCount = material.clientIds.size
             )
         }
@@ -39,5 +38,3 @@ sealed interface MaterialListItem {
         }
     }
 }
-
-data class MediaCount(val type: MediaType, val count: Int)
