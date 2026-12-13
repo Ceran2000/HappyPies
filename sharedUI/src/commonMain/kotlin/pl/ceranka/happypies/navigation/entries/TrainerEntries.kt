@@ -4,6 +4,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import pl.ceranka.happypies.navigation.Route
+import pl.ceranka.happypies.ui.screen.add_material.AddMaterialScreen
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsScreen
 import pl.ceranka.happypies.ui.screen.client_list.ClientListScreen
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientScreen
@@ -38,6 +39,12 @@ fun EntryProviderScope<NavKey>.trainerEntries(
         )
     }
     entry<Route.TrainerMaterials> {
-        TrainerMaterialsScreen()
+        TrainerMaterialsScreen(onAddMaterialClick = { backStack.add(Route.AddMaterial) })
+    }
+    entry<Route.AddMaterial> {
+        AddMaterialScreen(
+            onSaved = onNavigateBack,
+            onCancel = onNavigateBack
+        )
     }
 }

@@ -40,6 +40,8 @@ data class MediaLimits(
         MediaType.VIDEO -> maxVideoBytes
     }
 
+    val maxVideoMegabytes: Long get() = maxVideoBytes / MEGABYTE
+
     companion object {
         val REPORT = MediaLimits(
             photoCount = MediaCountLimit.AtMost(5),

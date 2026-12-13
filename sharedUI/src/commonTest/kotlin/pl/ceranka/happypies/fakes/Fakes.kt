@@ -21,6 +21,8 @@ import pl.ceranka.happypies.data.invitation.Invitation
 import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationPreview
 import pl.ceranka.happypies.data.invitation.InvitationRepository
+import pl.ceranka.happypies.data.material.MaterialRepository
+import pl.ceranka.happypies.data.material.NewMaterial
 import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.MediaRepository
 import pl.ceranka.happypies.data.media.MediaType
@@ -273,6 +275,21 @@ class FakeReportRepository : ReportRepository {
         deletedComments += reportId
         commentGate?.await()
         commentError?.let { throw it }
+    }
+}
+
+class FakeMaterialRepository : MaterialRepository {
+    val created = mutableListOf<NewMaterial>()
+    var createError: Exception? = null
+
+    /** When set, createMaterial waits for it, so a test can act while saving is in progress. */
+    var createGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun createMaterial(material: NewMaterial): String {
+        created += material
+        createGate?.await()
+        createError?.let { throw it }
+        return "new-id"
     }
 }
 

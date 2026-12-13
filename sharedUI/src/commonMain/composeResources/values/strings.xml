@@ -206,7 +206,16 @@
     <string name="materials_title">Materiały</string>
     <string name="materials_trainer_subtitle">Filmy i zdjęcia dla wybranych klientów</string>
     <string name="materials_client_subtitle">Udostępnione przez trenera</string>
+    <string name="materials_add">Dodaj materiał</string>
     <!-- [/Materials] -->
+
+    <!-- [AddMaterial] -->
+    <string name="add_material_title">Nowy materiał</string>
+    <string name="add_material_description_placeholder">Czego dotyczy materiał?</string>
+    <string name="add_material_video_size_hint">Film do %1$d MB po kompresji</string>
+    <string name="add_material_save">Zapisz materiał</string>
+    <string name="add_material_title_required">Podaj tytuł materiału</string>
+    <!-- [/AddMaterial] -->
 
     <!-- [Paging] -->
     <string name="paging_offline_stale">Brak połączenia z internetem. Lista może być nieaktualna.</string>
