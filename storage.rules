@@ -1,14 +1,25 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    function userData(id) {
+      return firestore.get(/databases/(default)/documents/users/$(id)).data;
+    }
     function inClientSpace(clientId) {
-      return request.auth != null && (request.auth.uid == clientId
-        || firestore.get(/databases/(default)/documents/users/$(clientId)).data.trainerId == request.auth.uid);
+      return request.auth != null && (request.auth.uid == clientId || userData(clientId).trainerId == request.auth.uid);
     }
 
     match /clients/{clientId}/media/{fileId} {
       allow read: if inClientSpace(clientId);
       allow create: if resource == null && inClientSpace(clientId) && request.resource.size <= 35 * 1024 * 1024;
+      allow update, delete: if false;
+    }
+
+    match /trainers/{trainerId}/materials/{fileId} {
+      allow read: if request.auth != null
+        && (request.auth.uid == trainerId || userData(request.auth.uid).trainerId == trainerId);
+      allow create: if resource == null && request.auth != null && request.auth.uid == trainerId
+        && userData(trainerId).role == 'TRAINER'
+        && request.resource.size <= 150 * 1024 * 1024;
       allow update, delete: if false;
     }
   }

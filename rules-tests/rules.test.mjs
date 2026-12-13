@@ -5,7 +5,7 @@ import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, query, where, orderBy, limit, getDocs,
   serverTimestamp, deleteField, Timestamp
 } from "firebase/firestore";
-import { ref, uploadBytes, getMetadata, deleteObject } from "firebase/storage";
+import { ref, uploadBytes, uploadBytesResumable, getMetadata, deleteObject } from "firebase/storage";
 
 const T = "trainer", K = "client", T2 = "otherTrainer", K2 = "otherClient", X = "stranger";
 const past = Timestamp.fromDate(new Date("2026-11-01T10:00:00Z"));
@@ -22,6 +22,10 @@ const newReport = (uid, role, fields = {}) => ({
   createdAt: serverTimestamp(), updatedAt: serverTimestamp(), media: [], ...fields
 });
 const comment = (uid, role) => ({ authorId: uid, authorRole: role, text: "Super", updatedAt: serverTimestamp() });
+const newMaterial = (uid, fields = {}) => ({
+  trainerId: uid, title: "Siad", description: null, media: [], clientIds: [],
+  createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...fields
+});
 
 before(async () => {
   env = await initializeTestEnvironment({
@@ -46,7 +50,9 @@ beforeEach(async () => {
     }));
     await setDoc(doc(f, "invitations", "inv"), { trainerId: T, name: "Ewa", email: "e@x.pl", code: "ABCD2345", expiresAt: past });
     await setDoc(doc(f, "mail", "m"), { to: "e@x.pl" });
+    await setDoc(doc(f, "materials", "m1"), { ...newMaterial(T), createdAt: past, updatedAt: past });
     await uploadBytes(ref(ctx.storage(), `clients/${K}/media/f1`), new Uint8Array([1, 2, 3]));
+    await uploadBytes(ref(ctx.storage(), `trainers/${T}/materials/f1`), new Uint8Array([1, 2, 3]));
   });
 });
 
@@ -128,6 +134,25 @@ describe("reports: komentarz", () => {
   test("nie można usunąć cudzego komentarza", () => assertFails(updateDoc(doc(db(K), "reports", "byClientWithComment"), { comment: deleteField() })));
 });
 
+describe("materials", () => {
+  const trainerMaterials = (uid, trainerId) => query(collection(db(uid), "materials"), where("trainerId", "==", trainerId));
+  test("trener dodaje materiał", () => assertSucceeds(addDoc(collection(db(T), "materials"), newMaterial(T))));
+  test("klient nie dodaje materiału", () => assertFails(addDoc(collection(db(K), "materials"), newMaterial(K))));
+  test("trener nie dodaje materiału innemu trenerowi", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T2))));
+  test("bez dostępu przy tworzeniu", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { clientIds: [K] }))));
+  test("bez dodatkowych pól", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { extra: 1 }))));
+  test("data utworzenia z serwera", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { createdAt: past }))));
+  test("data edycji z serwera", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { updatedAt: past }))));
+  test("trener czyta swój materiał", () => assertSucceeds(getDoc(doc(db(T), "materials", "m1"))));
+  test("trener listuje swoje materiały", () => assertSucceeds(getDocs(trainerMaterials(T, T))));
+  test("inny trener nie czyta materiału", () => assertFails(getDoc(doc(db(T2), "materials", "m1"))));
+  test("klient jeszcze nie czyta materiału", () => assertFails(getDoc(doc(db(K), "materials", "m1"))));
+  test("inny trener nie listuje cudzych materiałów", () => assertFails(getDocs(trainerMaterials(T2, T))));
+  test("nikt nie listuje wszystkich materiałów", () => assertFails(getDocs(collection(db(T), "materials"))));
+  test("trener jeszcze nie edytuje materiału", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), { title: "Zmieniony" })));
+  test("trener jeszcze nie usuwa materiału", () => assertFails(deleteDoc(doc(db(T), "materials", "m1"))));
+});
+
 describe("invitations i mail", () => {
   test("trener czyta swoje zaproszenie", () => assertSucceeds(getDoc(doc(db(T), "invitations", "inv"))));
   test("trener listuje swoje zaproszenia", () => assertSucceeds(getDocs(query(collection(db(T), "invitations"), where("trainerId", "==", T)))));
@@ -157,4 +182,22 @@ describe("storage", () => {
   test("nie można nadpisać pliku", () => assertFails(uploadBytes(file(K, K), bytes(10))));
   test("nie można usunąć pliku", () => assertFails(deleteObject(file(K, K))));
   test("poza folderem media zakaz", () => assertFails(uploadBytes(ref(storage(K), `clients/${K}/other/x`), bytes(10))));
+});
+
+describe("storage: materiały", () => {
+  const file = (uid, trainerId, name = "f1") => ref(storage(uid), `trainers/${trainerId}/materials/${name}`);
+  const bytes = (n) => new Uint8Array(n);
+  test("trener czyta swój plik", () => assertSucceeds(getMetadata(file(T, T))));
+  test("klient trenera czyta plik", () => assertSucceeds(getMetadata(file(K, T))));
+  test("klient innego trenera nie czyta", () => assertFails(getMetadata(file(K2, T))));
+  test("inny trener nie czyta", () => assertFails(getMetadata(file(T2, T))));
+  test("obcy nie czyta", () => assertFails(getMetadata(file(X, T))));
+  test("trener wgrywa plik", () => assertSucceeds(uploadBytes(file(T, T, "new"), bytes(10))));
+  test("klient nie wgrywa do trenera", () => assertFails(uploadBytes(file(K, T, "byClient"), bytes(10))));
+  test("klient nie wgrywa do swojego folderu", () => assertFails(uploadBytes(file(K, K, "own"), bytes(10))));
+  test("inny trener nie wgrywa", () => assertFails(uploadBytes(file(T2, T, "byOtherTrainer"), bytes(10))));
+  test("plik do 150 MB przechodzi", () => assertSucceeds(uploadBytesResumable(file(T, T, "big"), bytes(150 * 1024 * 1024))));
+  test("plik ponad 150 MB odrzucony", () => assertFails(uploadBytesResumable(file(T, T, "huge"), bytes(150 * 1024 * 1024 + 1))));
+  test("nie można nadpisać pliku", () => assertFails(uploadBytes(file(T, T), bytes(10))));
+  test("nie można usunąć pliku", () => assertFails(deleteObject(file(T, T))));
 });

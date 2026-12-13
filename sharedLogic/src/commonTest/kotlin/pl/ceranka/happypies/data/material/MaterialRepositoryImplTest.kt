@@ -1,0 +1,132 @@
+package pl.ceranka.happypies.data.material
+
+import kotlinx.coroutines.test.runTest
+import pl.ceranka.happypies.core.DataException
+import pl.ceranka.happypies.data.media.MediaFirestoreFields
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.MediaType
+import pl.ceranka.happypies.firebase.firestore.FakeFirestoreGateway
+import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ArrayValue
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.LongValue
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.MapValue
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.NullValue
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ServerTimestamp
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.TimestampValue
+import pl.ceranka.happypies.firebase.firestore.WriteResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MaterialRepositoryImplTest {
+
+    private val gateway = FakeFirestoreGateway()
+    private val repository = MaterialRepositoryImpl(gateway)
+
+    private val videoItem = MediaItem(MediaType.VIDEO, "trainers/trainer-1/materials/v1", "https://example.com/v1", 120_000_000)
+
+    private val video = MapValue(
+        mapOf(
+            MediaFirestoreFields.TYPE to StringValue("VIDEO"),
+            MediaFirestoreFields.STORAGE_PATH to StringValue("trainers/trainer-1/materials/v1"),
+            MediaFirestoreFields.DOWNLOAD_URL to StringValue("https://example.com/v1"),
+            MediaFirestoreFields.SIZE_BYTES to LongValue(120_000_000)
+        )
+    )
+
+    private val validFields: Map<String, FirestoreValue> = mapOf(
+        MaterialFirestoreFields.TRAINER_ID to StringValue("trainer-1"),
+        MaterialFirestoreFields.TITLE to StringValue("Chodzenie przy nodze"),
+        MaterialFirestoreFields.DESCRIPTION to StringValue("Pierwsze kroki"),
+        MaterialFirestoreFields.MEDIA to ArrayValue(listOf(video)),
+        MaterialFirestoreFields.CLIENT_IDS to ArrayValue(listOf(StringValue("client-1"), StringValue("client-2"))),
+        MaterialFirestoreFields.CREATED_AT to TimestampValue(1_000),
+        MaterialFirestoreFields.UPDATED_AT to TimestampValue(2_000)
+    )
+
+    private fun readMaterial(fields: Map<String, FirestoreValue>) = FirestoreDocument("m1", fields).toMaterial()
+
+    @Test
+    fun createMaterialWritesAllFieldsWithoutAccess() = runTest {
+        val id = repository.createMaterial(NewMaterial("trainer-1", "Chodzenie przy nodze", description = null, media = listOf(videoItem)))
+
+        val write = gateway.writes.single()
+        assertEquals("new-id", id)
+        assertEquals("add", write.operation)
+        assertEquals("materials", write.collection)
+        assertEquals(
+            mapOf(
+                MaterialFirestoreFields.TRAINER_ID to StringValue("trainer-1"),
+                MaterialFirestoreFields.TITLE to StringValue("Chodzenie przy nodze"),
+                MaterialFirestoreFields.DESCRIPTION to NullValue,
+                MaterialFirestoreFields.MEDIA to ArrayValue(listOf(video)),
+                MaterialFirestoreFields.CLIENT_IDS to ArrayValue(emptyList()),
+                MaterialFirestoreFields.CREATED_AT to ServerTimestamp,
+                MaterialFirestoreFields.UPDATED_AT to ServerTimestamp
+            ),
+            write.fields
+        )
+    }
+
+    @Test
+    fun createMaterialFailureBecomesDomainException() = runTest {
+        gateway.writeResult = WriteResult.Failure(DataException.PermissionDenied("denied"))
+
+        assertFailsWith<DataException.PermissionDenied> {
+            repository.createMaterial(NewMaterial("trainer-1", "Siad", description = null, media = emptyList()))
+        }
+    }
+
+    @Test
+    fun mapsACompleteDocument() {
+        assertEquals(
+            Material(
+                id = "m1",
+                trainerId = "trainer-1",
+                title = "Chodzenie przy nodze",
+                description = "Pierwsze kroki",
+                media = listOf(videoItem),
+                clientIds = listOf("client-1", "client-2"),
+                createdAt = 1_000,
+                updatedAt = 2_000
+            ),
+            readMaterial(validFields)
+        )
+    }
+
+    @Test
+    fun missingDescriptionIsNull() {
+        assertNull(readMaterial(validFields - MaterialFirestoreFields.DESCRIPTION).description)
+    }
+
+    @Test
+    fun missingRequiredFieldIsMalformed() {
+        val error = assertFailsWith<DataException.MalformedData> { readMaterial(validFields - MaterialFirestoreFields.TITLE) }
+        assertTrue(error.message!!.contains("materials/m1"))
+    }
+
+    @Test
+    fun missingClientIdsIsMalformed() {
+        assertFailsWith<DataException.MalformedData> { readMaterial(validFields - MaterialFirestoreFields.CLIENT_IDS) }
+    }
+
+    @Test
+    fun clientIdOfWrongTypeIsMalformed() {
+        val error = assertFailsWith<DataException.MalformedData> {
+            readMaterial(validFields + (MaterialFirestoreFields.CLIENT_IDS to ArrayValue(listOf(LongValue(1)))))
+        }
+        assertTrue(error.message!!.contains("clientIds[0]"))
+    }
+
+    @Test
+    fun invalidMediaEntryIsMalformed() {
+        val withoutUrl = MapValue(video.fields - MediaFirestoreFields.DOWNLOAD_URL)
+        assertFailsWith<DataException.MalformedData> {
+            readMaterial(validFields + (MaterialFirestoreFields.MEDIA to ArrayValue(listOf(withoutUrl))))
+        }
+    }
+}

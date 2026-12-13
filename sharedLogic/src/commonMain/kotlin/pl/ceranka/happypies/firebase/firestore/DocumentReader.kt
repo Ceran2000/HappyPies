@@ -54,6 +54,13 @@ internal class DocumentReader(private val path: String, private val fields: Map<
         }
     }
 
+    fun requireStringArray(name: String): List<String> {
+        val array = fields[name] as? ArrayValue ?: throw invalidField(name)
+        return array.values.mapIndexed { index, element ->
+            (element as? StringValue)?.value ?: throw invalidField("$name[$index]")
+        }
+    }
+
     private fun invalidField(name: String): DataException.MalformedData {
         val found = fields[name]?.let { it::class.simpleName } ?: "nothing"
         return DataException.MalformedData("Missing or invalid field '$name' in $path (found $found)")
