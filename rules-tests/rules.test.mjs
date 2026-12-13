@@ -51,6 +51,7 @@ beforeEach(async () => {
     await setDoc(doc(f, "invitations", "inv"), { trainerId: T, name: "Ewa", email: "e@x.pl", code: "ABCD2345", expiresAt: past });
     await setDoc(doc(f, "mail", "m"), { to: "e@x.pl" });
     await setDoc(doc(f, "materials", "m1"), { ...newMaterial(T), createdAt: past, updatedAt: past });
+    await setDoc(doc(f, "materials", "shared"), { ...newMaterial(T, { clientIds: [K] }), createdAt: past, updatedAt: past });
     await uploadBytes(ref(ctx.storage(), `clients/${K}/media/f1`), new Uint8Array([1, 2, 3]));
     await uploadBytes(ref(ctx.storage(), `trainers/${T}/materials/f1`), new Uint8Array([1, 2, 3]));
   });
@@ -139,14 +140,19 @@ describe("materials", () => {
   test("trener dodaje materiał", () => assertSucceeds(addDoc(collection(db(T), "materials"), newMaterial(T))));
   test("klient nie dodaje materiału", () => assertFails(addDoc(collection(db(K), "materials"), newMaterial(K))));
   test("trener nie dodaje materiału innemu trenerowi", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T2))));
-  test("bez dostępu przy tworzeniu", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { clientIds: [K] }))));
+  test("trener dodaje materiał z dostępem", () => assertSucceeds(addDoc(collection(db(T), "materials"), newMaterial(T, { clientIds: [K] }))));
+  test("dostęp przy tworzeniu jest listą", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { clientIds: K }))));
   test("bez dodatkowych pól", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { extra: 1 }))));
   test("data utworzenia z serwera", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { createdAt: past }))));
   test("data edycji z serwera", () => assertFails(addDoc(collection(db(T), "materials"), newMaterial(T, { updatedAt: past }))));
   test("trener czyta swój materiał", () => assertSucceeds(getDoc(doc(db(T), "materials", "m1"))));
   test("trener listuje swoje materiały", () => assertSucceeds(getDocs(trainerMaterials(T, T))));
   test("inny trener nie czyta materiału", () => assertFails(getDoc(doc(db(T2), "materials", "m1"))));
-  test("klient jeszcze nie czyta materiału", () => assertFails(getDoc(doc(db(K), "materials", "m1"))));
+  test("klient z dostępem czyta materiał", () => assertSucceeds(getDoc(doc(db(K), "materials", "shared"))));
+  test("klient bez dostępu nie czyta materiału", () => assertFails(getDoc(doc(db(K), "materials", "m1"))));
+  test("klient listuje udostępnione mu materiały", () =>
+    assertSucceeds(getDocs(query(collection(db(K), "materials"), where("clientIds", "array-contains", K)))));
+  test("klient nie listuje materiałów trenera", () => assertFails(getDocs(trainerMaterials(K, T))));
   test("inny trener nie listuje cudzych materiałów", () => assertFails(getDocs(trainerMaterials(T2, T))));
   test("nikt nie listuje wszystkich materiałów", () => assertFails(getDocs(collection(db(T), "materials"))));
   const materialEdit = (fields = {}) => ({ title: "Zmieniony", description: "Opis", media: [], updatedAt: serverTimestamp(), ...fields });
@@ -157,6 +163,12 @@ describe("materials", () => {
   test("data edycji materiału z serwera", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), materialEdit({ updatedAt: past }))));
   test("inny trener nie edytuje materiału", () => assertFails(updateDoc(doc(db(T2), "materials", "m1"), materialEdit())));
   test("klient nie edytuje materiału", () => assertFails(updateDoc(doc(db(K), "materials", "m1"), materialEdit())));
+  test("trener zmienia dostęp", () => assertSucceeds(updateDoc(doc(db(T), "materials", "m1"), { clientIds: [K] })));
+  test("dostęp jest listą", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), { clientIds: K })));
+  test("zmiana dostępu nie zmienia daty edycji", () =>
+    assertFails(updateDoc(doc(db(T), "materials", "m1"), { clientIds: [K], updatedAt: serverTimestamp() })));
+  test("inny trener nie zmienia dostępu", () => assertFails(updateDoc(doc(db(T2), "materials", "m1"), { clientIds: [K2] })));
+  test("klient nie zmienia dostępu", () => assertFails(updateDoc(doc(db(K), "materials", "shared"), { clientIds: [] })));
   test("trener usuwa swój materiał", () => assertSucceeds(deleteDoc(doc(db(T), "materials", "m1"))));
   test("inny trener nie usuwa materiału", () => assertFails(deleteDoc(doc(db(T2), "materials", "m1"))));
   test("klient nie usuwa materiału", () => assertFails(deleteDoc(doc(db(K), "materials", "m1"))));

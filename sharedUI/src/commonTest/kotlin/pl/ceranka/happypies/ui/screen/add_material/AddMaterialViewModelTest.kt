@@ -12,11 +12,13 @@ import kotlinx.coroutines.test.setMain
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.material.NewMaterial
 import pl.ceranka.happypies.data.media.MediaType
+import pl.ceranka.happypies.fakes.FakeClientRepository
 import pl.ceranka.happypies.fakes.FakeMaterialRepository
 import pl.ceranka.happypies.fakes.FakeMediaRepository
 import pl.ceranka.happypies.fakes.FakePhotoCompressor
 import pl.ceranka.happypies.fakes.FakeVideoCompressor
 import pl.ceranka.happypies.fakes.accountOf
+import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.fakes.uploadedMedia
 import pl.ceranka.happypies.fakes.uploadedVideo
@@ -40,7 +42,8 @@ class AddMaterialViewModelTest {
     private val photos = FakePhotoCompressor()
     private val videos = FakeVideoCompressor()
     private var account = accountOf(trainer)
-    private val viewModel by lazy { AddMaterialViewModel(materials, media, account, FormMediaPreparer(photos, videos)) }
+    private val clients = FakeClientRepository()
+    private val viewModel by lazy { AddMaterialViewModel(materials, media, account, FormMediaPreparer(photos, videos), clients) }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -66,7 +69,33 @@ class AddMaterialViewModelTest {
         viewModel.onSaveClick()
 
         assertTrue(viewModel.uiState.value.isSaved)
-        assertEquals(NewMaterial(trainer.uid, "Siad", "Pierwsze kroki", media = emptyList()), materials.created.single())
+        assertEquals(NewMaterial(trainer.uid, "Siad", "Pierwsze kroki", media = emptyList(), clientIds = emptyList()), materials.created.single())
+    }
+
+    @Test
+    fun accessPickedInThePickerIsSavedWithTheNewMaterial() {
+        fill(title = "Siad")
+
+        viewModel.onAccessClick()
+        viewModel.onClientClick(anna.id)
+        viewModel.onAccessDoneClick()
+        viewModel.onSaveClick()
+
+        assertEquals(listOf(anna.id), materials.created.single().clientIds)
+    }
+
+    @Test
+    fun dismissingThePickerKeepsThePreviousAccess() {
+        viewModel.onAccessClick()
+        viewModel.onClientClick(anna.id)
+        viewModel.onAccessDoneClick()
+
+        viewModel.onAccessClick()
+        viewModel.onClientClick(anna.id)
+        viewModel.onAccessDismiss()
+
+        assertEquals(1, viewModel.accessUiState.value.clientCount)
+        assertFalse(viewModel.accessUiState.value.showPicker)
     }
 
     @Test

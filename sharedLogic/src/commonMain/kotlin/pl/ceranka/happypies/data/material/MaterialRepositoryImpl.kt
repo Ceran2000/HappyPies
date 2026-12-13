@@ -81,6 +81,12 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
         updated.tryEmit(materialId)
     }
 
+    override suspend fun updateMaterialAccess(materialId: String, clientIds: List<String>) {
+        gateway.update(Fields.COLLECTION, materialId, mapOf(Fields.CLIENT_IDS to ArrayValue(clientIds.map { StringValue(it) }))).documentIdOrThrow()
+        materialsChanged.tryEmit(Unit)
+        updated.tryEmit(materialId)
+    }
+
     override suspend fun deleteMaterial(materialId: String) {
         gateway.delete(Fields.COLLECTION, materialId).documentIdOrThrow()
         materialsChanged.tryEmit(Unit)
@@ -107,7 +113,7 @@ private fun NewMaterial.toFields(): Map<String, FirestoreValue> = mapOf(
     Fields.TITLE to StringValue(title),
     Fields.DESCRIPTION to description.toFirestoreValue(),
     Fields.MEDIA to media.toFirestoreValue(),
-    Fields.CLIENT_IDS to ArrayValue(emptyList()),
+    Fields.CLIENT_IDS to ArrayValue(clientIds.map { StringValue(it) }),
     Fields.CREATED_AT to ServerTimestamp,
     Fields.UPDATED_AT to ServerTimestamp
 )

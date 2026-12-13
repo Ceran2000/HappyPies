@@ -60,8 +60,8 @@ class MaterialRepositoryImplTest {
     private fun readMaterial(fields: Map<String, FirestoreValue>) = FirestoreDocument("m1", fields).toMaterial()
 
     @Test
-    fun createMaterialWritesAllFieldsWithoutAccess() = runTest {
-        val id = repository.createMaterial(NewMaterial("trainer-1", "Chodzenie przy nodze", description = null, media = listOf(videoItem)))
+    fun createMaterialWritesAllFields() = runTest {
+        val id = repository.createMaterial(NewMaterial("trainer-1", "Chodzenie przy nodze", description = null, media = listOf(videoItem), clientIds = listOf("client-1")))
 
         val write = gateway.writes.single()
         assertEquals("new-id", id)
@@ -73,7 +73,7 @@ class MaterialRepositoryImplTest {
                 MaterialFirestoreFields.TITLE to StringValue("Chodzenie przy nodze"),
                 MaterialFirestoreFields.DESCRIPTION to NullValue,
                 MaterialFirestoreFields.MEDIA to ArrayValue(listOf(video)),
-                MaterialFirestoreFields.CLIENT_IDS to ArrayValue(emptyList()),
+                MaterialFirestoreFields.CLIENT_IDS to ArrayValue(listOf(StringValue("client-1"))),
                 MaterialFirestoreFields.CREATED_AT to ServerTimestamp,
                 MaterialFirestoreFields.UPDATED_AT to ServerTimestamp
             ),
@@ -151,7 +151,7 @@ class MaterialRepositoryImplTest {
     fun createMaterialReloadsTheMaterials() = runTest {
         val generations = collect(repository.trainerMaterials("trainer-1"))
 
-        repository.createMaterial(NewMaterial("trainer-1", "Siad", description = null, media = emptyList()))
+        repository.createMaterial(NewMaterial("trainer-1", "Siad", description = null, media = emptyList(), clientIds = emptyList()))
 
         assertEquals(2, generations.size)
     }
@@ -212,6 +212,24 @@ class MaterialRepositoryImplTest {
                 MaterialFirestoreFields.MEDIA to ArrayValue(listOf(video)),
                 MaterialFirestoreFields.UPDATED_AT to ServerTimestamp
             ),
+            write.fields
+        )
+        assertEquals(2, generations.size)
+        assertEquals(listOf("m1"), updates)
+    }
+
+    @Test
+    fun updateMaterialAccessWritesOnlyTheClientIdsReloadsAndAnnouncesTheUpdate() = runTest {
+        val generations = collect(repository.trainerMaterials("trainer-1"))
+        val updates = collect(repository.materialUpdates)
+
+        repository.updateMaterialAccess("m1", listOf("client-1", "client-2"))
+
+        val write = gateway.writes.single()
+        assertEquals("update", write.operation)
+        assertEquals("m1", write.id)
+        assertEquals(
+            mapOf(MaterialFirestoreFields.CLIENT_IDS to ArrayValue(listOf(StringValue("client-1"), StringValue("client-2")))),
             write.fields
         )
         assertEquals(2, generations.size)

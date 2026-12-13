@@ -1,11 +1,12 @@
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError } from "firebase-functions/v2/https";
 import { CallRequest, hasErrorCode, requireTrainer, USERS } from "./callable.js";
 import { isUid } from "./uid.js";
 
 const REPORTS = "reports";
+const MATERIALS = "materials";
 
 export interface ClientDependencies {
   deleteClientFiles(clientId: string): Promise<void>;
@@ -59,6 +60,7 @@ export function clientHandlers(dependencies: ClientDependencies) {
     await deleteAuthUser(clientId);
     await dependencies.deleteClientFiles(clientId);
     const reportCount = await deleteReports(clientId);
+    await removeMaterialAccess(clientId);
     await getFirestore().collection(USERS).doc(clientId).delete();
     return reportCount;
   }
@@ -79,4 +81,11 @@ async function deleteReports(clientId: string): Promise<number> {
   const deletes = reports.docs.map((report) => writer.delete(report.ref));
   await Promise.all([...deletes, writer.close()]);
   return reports.size;
+}
+
+async function removeMaterialAccess(clientId: string): Promise<void> {
+  const materials = await getFirestore().collection(MATERIALS).where("clientIds", "array-contains", clientId).get();
+  const writer = getFirestore().bulkWriter();
+  const updates = materials.docs.map((material) => writer.update(material.ref, { clientIds: FieldValue.arrayRemove(clientId) }));
+  await Promise.all([...updates, writer.close()]);
 }

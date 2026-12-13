@@ -28,5 +28,8 @@ interface MaterialRepository {
     suspend fun updateMaterial(materialId: String, title: String, description: String?, media: List<MediaItem>)
 
     @Throws(Exception::class)
+    suspend fun updateMaterialAccess(materialId: String, clientIds: List<String>)
+
+    @Throws(Exception::class)
     suspend fun deleteMaterial(materialId: String)
 }

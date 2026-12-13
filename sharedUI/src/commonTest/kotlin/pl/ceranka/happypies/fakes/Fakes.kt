@@ -152,10 +152,13 @@ class FakeClientRepository(var client: Client = anna) : ClientRepository {
     var error: Exception? = null
     val requestedTrainers = mutableListOf<String>()
 
+    /** What getClients returns; only [client] when not set. */
+    var clients: List<Client>? = null
+
     override suspend fun getClients(trainerId: String): List<Client> {
         requestedTrainers += trainerId
         error?.let { throw it }
-        return listOf(client)
+        return clients ?: listOf(client)
     }
 
     override suspend fun getClient(clientId: String): Client {
@@ -327,6 +330,14 @@ class FakeMaterialRepository : MaterialRepository {
         updated += Update(materialId, title, description, media)
         updateError?.let { throw it }
         materialUpdates.emit(materialId)
+    }
+
+    val accessUpdates = mutableListOf<Pair<String, List<String>>>()
+    var accessError: Exception? = null
+
+    override suspend fun updateMaterialAccess(materialId: String, clientIds: List<String>) {
+        accessError?.let { throw it }
+        accessUpdates += materialId to clientIds
     }
 
     override val materialDeletions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

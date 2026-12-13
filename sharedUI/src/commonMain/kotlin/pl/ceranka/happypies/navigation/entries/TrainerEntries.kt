@@ -9,6 +9,7 @@ import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsScreen
 import pl.ceranka.happypies.ui.screen.client_list.ClientListScreen
 import pl.ceranka.happypies.ui.screen.edit_material.EditMaterialScreen
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientScreen
+import pl.ceranka.happypies.ui.screen.material_access.MaterialAccessScreen
 import pl.ceranka.happypies.ui.screen.material_details.MaterialDetailsScreen
 import pl.ceranka.happypies.ui.screen.trainer_materials.TrainerMaterialsScreen
 
@@ -51,7 +52,14 @@ fun EntryProviderScope<NavKey>.trainerEntries(
             materialId = route.materialId,
             onBack = onNavigateBack,
             onEditClick = { backStack.add(Route.EditMaterial(route.materialId)) },
+            onAccessClick = { backStack.add(Route.MaterialAccess(route.materialId)) },
             onDeleted = onNavigateBack
+        )
+    }
+    entry<Route.MaterialAccess> { route ->
+        MaterialAccessScreen(
+            materialId = route.materialId,
+            onClose = onNavigateBack
         )
     }
     entry<Route.EditMaterial> { route ->

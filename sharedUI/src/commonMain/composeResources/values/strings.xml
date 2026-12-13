@@ -252,7 +252,19 @@
     <string name="material_form_video_size_hint">Film do %1$d MB po kompresji</string>
     <string name="material_form_save">Zapisz materiał</string>
     <string name="material_form_title_required">Podaj tytuł materiału</string>
+    <string name="material_form_access">Dostęp</string>
+    <string name="material_form_access_change">Zmień</string>
     <!-- [/MaterialForm] -->
+
+    <!-- [ClientAccess] -->
+    <string name="client_access_title">Dostęp</string>
+    <string name="client_access_select_all">Zaznacz wszystkich</string>
+    <string name="client_access_count">%1$d z %2$d</string>
+    <string name="client_access_hint">Nowi klienci nie dostają materiału automatycznie. Dostęp możesz zmienić w każdej chwili.</string>
+    <string name="client_access_empty">Nie masz jeszcze klientów.</string>
+    <string name="client_access_done">Gotowe</string>
+    <string name="client_access_open">Zmień dostęp</string>
+    <!-- [/ClientAccess] -->
 
     <!-- [Paging] -->
     <string name="paging_offline_stale">Nie udało się połączyć z serwerem. Lista może być nieaktualna.</string>

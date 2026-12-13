@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Group
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import happypies.sharedui.generated.resources.Res
+import happypies.sharedui.generated.resources.client_access_open
 import happypies.sharedui.generated.resources.common_cancel
 import happypies.sharedui.generated.resources.common_delete
 import happypies.sharedui.generated.resources.common_photo_item
@@ -83,6 +85,7 @@ fun MaterialDetailsScreen(
     materialId: String,
     onBack: () -> Unit,
     onEditClick: () -> Unit,
+    onAccessClick: () -> Unit,
     onDeleted: () -> Unit
 ) {
     val viewModel = koinViewModel<MaterialDetailsViewModel> { parametersOf(materialId) }
@@ -100,6 +103,7 @@ fun MaterialDetailsScreen(
         snackbarHostState = snackbarHostState,
         onBack = onBack,
         onEditClick = onEditClick,
+        onAccessClick = onAccessClick,
         onRetryClick = viewModel::onRetryClick,
         onVideoClick = videoPlayer::play,
         onDeleteClick = viewModel::onDeleteClick,
@@ -115,6 +119,7 @@ private fun MaterialDetailsContent(
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onEditClick: () -> Unit,
+    onAccessClick: () -> Unit,
     onRetryClick: () -> Unit,
     onVideoClick: (url: String) -> Unit,
     onDeleteClick: () -> Unit,
@@ -144,7 +149,7 @@ private fun MaterialDetailsContent(
             when (uiState) {
                 MaterialDetailsUiState.Loading -> CenteredProgress()
                 is MaterialDetailsUiState.Error -> ErrorWithRetry(stringResource(uiState.message), onRetryClick)
-                is MaterialDetailsUiState.ShowContent -> MaterialContent(uiState, onVideoClick)
+                is MaterialDetailsUiState.ShowContent -> MaterialContent(uiState, onVideoClick, onAccessClick)
             }
         }
     }
@@ -161,7 +166,7 @@ private fun MaterialDetailsContent(
 }
 
 @Composable
-private fun MaterialContent(material: MaterialDetailsUiState.ShowContent, onVideoClick: (url: String) -> Unit) {
+private fun MaterialContent(material: MaterialDetailsUiState.ShowContent, onVideoClick: (url: String) -> Unit, onAccessClick: () -> Unit) {
     var openedPhotoIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
     Column(
@@ -176,7 +181,7 @@ private fun MaterialContent(material: MaterialDetailsUiState.ShowContent, onVide
         if (material.showMediaCard) {
             MediaCard(material, onVideoClick, onPhotoClick = { openedPhotoIndex = it })
         }
-        AccessCard(clientCount = material.clientCount, showNoAccessLabel = material.showNoAccessLabel)
+        AccessCard(clientCount = material.clientCount, showNoAccessLabel = material.showNoAccessLabel, onClick = onAccessClick)
     }
 
     openedPhotoIndex?.let { index ->
@@ -243,15 +248,15 @@ private fun VideoRow(number: Int, video: MaterialVideo, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AccessCard(clientCount: Int, showNoAccessLabel: Boolean) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+private fun AccessCard(clientCount: Int, showNoAccessLabel: Boolean, onClick: () -> Unit) {
+    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Icon(Icons.Rounded.Group, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 SectionLabel(Res.string.material_details_access)
                 if (showNoAccessLabel) {
                     Text(text = stringResource(Res.string.materials_no_access), style = MaterialTheme.typography.bodyLarge)
@@ -262,6 +267,11 @@ private fun AccessCard(clientCount: Int, showNoAccessLabel: Boolean) {
                     )
                 }
             }
+            Icon(
+                Icons.Rounded.ChevronRight,
+                contentDescription = stringResource(Res.string.client_access_open),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

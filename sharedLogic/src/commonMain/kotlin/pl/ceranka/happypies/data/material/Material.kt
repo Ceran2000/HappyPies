@@ -17,5 +17,6 @@ data class NewMaterial(
     val trainerId: String,
     val title: String,
     val description: String?,
-    val media: List<MediaItem>
+    val media: List<MediaItem>,
+    val clientIds: List<String>
 )

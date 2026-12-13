@@ -38,6 +38,9 @@ beforeEach(async () => {
   await reports.doc("report-1").set({ clientId: CLIENT.uid, title: "Spacer" });
   await reports.doc("report-2").set({ clientId: CLIENT.uid, title: "Przywołanie" });
   await reports.doc("report-3").set({ clientId: OTHER_CLIENT.uid, title: "Siad" });
+  const materials = getFirestore().collection("materials");
+  await materials.doc("material-1").set({ trainerId: TRAINER.uid, clientIds: [CLIENT.uid, OTHER_CLIENT.uid] });
+  await materials.doc("material-2").set({ trainerId: TRAINER.uid, clientIds: [OTHER_CLIENT.uid] });
 });
 
 test("only a signed-in trainer can delete a client", async () => {
@@ -61,12 +64,13 @@ test("a trainer cannot be deleted as a client", async () => {
   assert.ok((await getFirestore().collection("users").doc(OTHER_TRAINER.uid).get()).exists);
 });
 
-test("deleting removes the account, the files, the reports and the profile of that client only", async () => {
+test("deleting removes the account, the files, the reports, the material access and the profile of that client only", async () => {
   await handlers.deleteClient({ data: { clientId: CLIENT.uid }, auth: TRAINER });
 
   await assert.rejects(getAuth().getUser(CLIENT.uid), { code: "auth/user-not-found" });
   assert.deepEqual(deletedFolders, [CLIENT.uid]);
   assert.deepEqual(await reportIdsOf(CLIENT.uid), []);
+  assert.deepEqual(await materialAccess(), { "material-1": [OTHER_CLIENT.uid], "material-2": [OTHER_CLIENT.uid] });
   assert.equal((await getFirestore().collection("users").doc(CLIENT.uid).get()).exists, false);
 
   await getAuth().getUser(OTHER_CLIENT.uid);
@@ -99,12 +103,13 @@ test("only a signed-in client can delete their account", async () => {
   await assertClientIntact();
 });
 
-test("a client deleting their account removes only their account, files, reports and profile", async () => {
+test("a client deleting their account removes only their account, files, reports, material access and profile", async () => {
   await handlers.deleteAccount({ data: {}, auth: CLIENT });
 
   await assert.rejects(getAuth().getUser(CLIENT.uid), { code: "auth/user-not-found" });
   assert.deepEqual(deletedFolders, [CLIENT.uid]);
   assert.deepEqual(await reportIdsOf(CLIENT.uid), []);
+  assert.deepEqual(await materialAccess(), { "material-1": [OTHER_CLIENT.uid], "material-2": [OTHER_CLIENT.uid] });
   assert.equal((await getFirestore().collection("users").doc(CLIENT.uid).get()).exists, false);
 
   await getAuth().getUser(OTHER_CLIENT.uid);
@@ -121,10 +126,16 @@ async function assertClientIntact(): Promise<void> {
   await getAuth().getUser(CLIENT.uid);
   assert.deepEqual(deletedFolders, []);
   assert.deepEqual(await reportIdsOf(CLIENT.uid), ["report-1", "report-2"]);
+  assert.deepEqual((await materialAccess())["material-1"], [CLIENT.uid, OTHER_CLIENT.uid]);
   assert.ok((await getFirestore().collection("users").doc(CLIENT.uid).get()).exists);
 }
 
 async function reportIdsOf(clientId: string): Promise<string[]> {
   const reports = await getFirestore().collection("reports").where("clientId", "==", clientId).get();
   return reports.docs.map((report) => report.id).sort();
+}
+
+async function materialAccess(): Promise<Record<string, string[]>> {
+  const materials = await getFirestore().collection("materials").get();
+  return Object.fromEntries(materials.docs.map((material) => [material.id, material.get("clientIds")]));
 }
