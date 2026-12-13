@@ -25,6 +25,7 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ServerTimestamp
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.OrderBy
 import pl.ceranka.happypies.firebase.firestore.documentIdOrThrow
+import pl.ceranka.happypies.firebase.firestore.documentOrThrow
 import pl.ceranka.happypies.firebase.firestore.toFirestoreValue
 
 private typealias Fields = MaterialFirestoreFields
@@ -40,6 +41,9 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
     private val cachedRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val cachedReloads: Flow<Unit> = cachedRefreshes
 
+    private val deleted = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val materialDeletions: Flow<Unit> = deleted
+
     override fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>> = channelFlow {
         val sources = InvalidatingPagingSourceFactory {
             FirestorePagingSource(
@@ -53,10 +57,19 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
         Pager(pagingConfig) { sources() }.flow.collect { send(it) }
     }
 
+    override suspend fun getMaterial(materialId: String): Material =
+        gateway.getDocument(Fields.COLLECTION, materialId).documentOrThrow { "Material $materialId does not exist" }.toMaterial()
+
     override suspend fun createMaterial(material: NewMaterial): String {
         val id = gateway.add(Fields.COLLECTION, material.toFields()).documentIdOrThrow()
         materialsChanged.tryEmit(Unit)
         return id
+    }
+
+    override suspend fun deleteMaterial(materialId: String) {
+        gateway.delete(Fields.COLLECTION, materialId).documentIdOrThrow()
+        materialsChanged.tryEmit(Unit)
+        deleted.tryEmit(Unit)
     }
 
     private fun FirestoreDocument.toMaterialEntry(): MaterialEntry = try {

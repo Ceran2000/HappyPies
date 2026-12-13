@@ -40,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
@@ -68,6 +67,7 @@ import pl.ceranka.happypies.ui.common.CenteredProgress
 import pl.ceranka.happypies.ui.common.ErrorWithRetry
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.ReportListItem
+import pl.ceranka.happypies.ui.common.SectionLabel
 import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.common.SnackbarEffect
 import pl.ceranka.happypies.ui.common.reportItems
@@ -336,12 +336,7 @@ private fun DogsCard(dogs: List<Dog>) {
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = stringResource(Res.string.client_details_dogs),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = MaterialTheme.colorScheme.secondary,
-                letterSpacing = 0.5.sp
-            )
+            SectionLabel(Res.string.client_details_dogs)
             if (dogs.isEmpty()) {
                 Text(text = stringResource(Res.string.client_details_no_dogs), style = MaterialTheme.typography.bodyLarge)
             } else {

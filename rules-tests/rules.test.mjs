@@ -150,7 +150,9 @@ describe("materials", () => {
   test("inny trener nie listuje cudzych materiałów", () => assertFails(getDocs(trainerMaterials(T2, T))));
   test("nikt nie listuje wszystkich materiałów", () => assertFails(getDocs(collection(db(T), "materials"))));
   test("trener jeszcze nie edytuje materiału", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), { title: "Zmieniony" })));
-  test("trener jeszcze nie usuwa materiału", () => assertFails(deleteDoc(doc(db(T), "materials", "m1"))));
+  test("trener usuwa swój materiał", () => assertSucceeds(deleteDoc(doc(db(T), "materials", "m1"))));
+  test("inny trener nie usuwa materiału", () => assertFails(deleteDoc(doc(db(T2), "materials", "m1"))));
+  test("klient nie usuwa materiału", () => assertFails(deleteDoc(doc(db(K), "materials", "m1"))));
 });
 
 describe("invitations i mail", () => {

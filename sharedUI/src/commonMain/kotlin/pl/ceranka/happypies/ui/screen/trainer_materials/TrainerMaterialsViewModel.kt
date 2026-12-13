@@ -6,6 +6,7 @@ import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import androidx.paging.map
 import happypies.sharedui.generated.resources.Res
+import happypies.sharedui.generated.resources.materials_deleted
 import happypies.sharedui.generated.resources.paging_offline_stale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -41,6 +42,10 @@ class TrainerMaterialsViewModel(
     init {
         materialRepository.cachedReloads
             .onEach { _snackbarMessages.send(Res.string.paging_offline_stale) }
+            .launchIn(viewModelScope)
+
+        materialRepository.materialDeletions
+            .onEach { _snackbarMessages.send(Res.string.materials_deleted) }
             .launchIn(viewModelScope)
     }
 }

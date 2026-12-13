@@ -133,7 +133,7 @@
     <!-- [/ClientHome] -->
 
     <!-- [ClientDetails] -->
-    <string name="client_details_dogs">PSY</string>
+    <string name="client_details_dogs">Psy</string>
     <string name="client_details_no_dogs">Brak psów</string>
     <string name="client_details_reports_title">Raporty</string>
     <string name="client_details_empty_title">Brak raportów</string>
@@ -210,7 +210,8 @@
     <string name="materials_trainer_empty_title">Nie masz jeszcze materiałów</string>
     <string name="materials_trainer_empty_message">Dodaj film lub zdjęcia z ćwiczeniem, a potem wybierz klientów, którzy je zobaczą.</string>
     <string name="materials_unreadable">Nie można odczytać tego materiału.</string>
-    <string name="materials_no_access">Brak dostępu</string>
+    <string name="materials_no_access">Nikt</string>
+    <string name="materials_deleted">Materiał usunięty</string>
     <plurals name="materials_video_count">
         <item quantity="one">%1$d film</item>
         <item quantity="few">%1$d filmy</item>
@@ -230,6 +231,18 @@
         <item quantity="other">%1$d klienta</item>
     </plurals>
     <!-- [/Materials] -->
+
+    <!-- [MaterialDetails] -->
+    <string name="material_details_title">Materiał</string>
+    <string name="material_details_videos">Filmy</string>
+    <string name="material_details_photos">Zdjęcia</string>
+    <string name="material_details_access">Dostęp</string>
+    <string name="material_details_play_video">Odtwórz film</string>
+    <string name="material_details_open_photo">Otwórz zdjęcie</string>
+    <string name="material_details_delete">Usuń materiał</string>
+    <string name="material_details_delete_title">Usunąć materiał?</string>
+    <string name="material_details_delete_message">Materiał zniknie razem z filmami i zdjęciami, także u klientów z dostępem. Tego nie można cofnąć.</string>
+    <!-- [/MaterialDetails] -->
 
     <!-- [AddMaterial] -->
     <string name="add_material_title">Nowy materiał</string>

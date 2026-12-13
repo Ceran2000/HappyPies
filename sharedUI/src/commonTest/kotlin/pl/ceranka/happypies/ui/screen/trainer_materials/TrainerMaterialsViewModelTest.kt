@@ -3,6 +3,7 @@ package pl.ceranka.happypies.ui.screen.trainer_materials
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.Dispatchers
 import happypies.sharedui.generated.resources.Res
+import happypies.sharedui.generated.resources.materials_deleted
 import happypies.sharedui.generated.resources.paging_offline_stale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -63,5 +64,15 @@ class TrainerMaterialsViewModelTest {
         materials.cachedReloads.emit(Unit)
 
         assertEquals(listOf(Res.string.paging_offline_stale), messages)
+    }
+
+    @Test
+    fun deletedMaterialShowsTheDeletedMessage() = runTest {
+        val viewModel = createViewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
+
+        materials.deleteMaterial("m1")
+
+        assertEquals(listOf(Res.string.materials_deleted), messages)
     }
 }

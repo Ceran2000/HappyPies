@@ -203,4 +203,50 @@ class MaterialRepositoryImplTest {
             readMaterial(validFields + (MaterialFirestoreFields.MEDIA to ArrayValue(listOf(withoutUrl))))
         }
     }
+
+    @Test
+    fun getMaterialReadsTheDocument() = runTest {
+        gateway.returnDocuments(materialDocument("m1"))
+
+        val material = repository.getMaterial("m1")
+
+        assertEquals("Chodzenie przy nodze", material.title)
+        assertEquals(listOf("materials" to "m1"), gateway.gets)
+    }
+
+    @Test
+    fun missingMaterialIsNotFound() = runTest {
+        assertFailsWith<DataException.NotFound> { repository.getMaterial("m1") }
+    }
+
+    @Test
+    fun malformedMaterialFailsToLoad() = runTest {
+        gateway.returnDocuments(materialDocument("m1", validFields - MaterialFirestoreFields.TITLE))
+
+        assertFailsWith<DataException.MalformedData> { repository.getMaterial("m1") }
+    }
+
+    @Test
+    fun deleteMaterialDeletesTheDocumentReloadsAndAnnouncesTheDeletion() = runTest {
+        val generations = collect(repository.trainerMaterials("trainer-1"))
+        val deletions = collect(repository.materialDeletions)
+
+        repository.deleteMaterial("m1")
+
+        assertEquals(FakeFirestoreGateway.Write("delete", "materials", "m1", null), gateway.writes.single())
+        assertEquals(2, generations.size)
+        assertEquals(1, deletions.size)
+    }
+
+    @Test
+    fun failedDeleteThrowsWithoutReloadOrDeletion() = runTest {
+        val generations = collect(repository.trainerMaterials("trainer-1"))
+        val deletions = collect(repository.materialDeletions)
+        gateway.writeResult = WriteResult.Failure(DataException.Unavailable("offline"))
+
+        assertFailsWith<DataException.Unavailable> { repository.deleteMaterial("m1") }
+
+        assertEquals(1, generations.size)
+        assertEquals(0, deletions.size)
+    }
 }

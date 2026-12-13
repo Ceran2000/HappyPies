@@ -21,6 +21,7 @@ import pl.ceranka.happypies.data.invitation.Invitation
 import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationPreview
 import pl.ceranka.happypies.data.invitation.InvitationRepository
+import pl.ceranka.happypies.data.material.Material
 import pl.ceranka.happypies.data.material.MaterialEntry
 import pl.ceranka.happypies.data.material.MaterialRepository
 import pl.ceranka.happypies.data.material.NewMaterial
@@ -303,6 +304,31 @@ class FakeMaterialRepository : MaterialRepository {
         createGate?.await()
         createError?.let { throw it }
         return "new-id"
+    }
+
+    /** Materials getMaterial returns by id; a missing one fails with NotFound. */
+    val stored = mutableMapOf<String, Material>()
+    var getError: Exception? = null
+    val loadedIds = mutableListOf<String>()
+
+    override suspend fun getMaterial(materialId: String): Material {
+        loadedIds += materialId
+        getError?.let { throw it }
+        return stored[materialId] ?: throw DataException.NotFound("Material $materialId does not exist")
+    }
+
+    override val materialDeletions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val deleted = mutableListOf<String>()
+    var deleteError: Exception? = null
+
+    /** When set, deleteMaterial waits for it, so a test can act while deleting is in progress. */
+    var deleteGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun deleteMaterial(materialId: String) {
+        deleteGate?.await()
+        deleteError?.let { throw it }
+        deleted += materialId
+        materialDeletions.emit(Unit)
     }
 }
 
