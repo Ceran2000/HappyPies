@@ -15,9 +15,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import pl.ceranka.happypies.data.account.AccountState
-import pl.ceranka.happypies.ui.common.AccountUnavailableScreen
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.screen.account_unavailable.AccountUnavailableScreen
 import pl.ceranka.happypies.ui.theme.HappyPiesTheme
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 @Composable
 fun App() {

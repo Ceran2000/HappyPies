@@ -21,13 +21,13 @@ import pl.ceranka.happypies.data.account.accountOrNull
 import pl.ceranka.happypies.data.media.MediaRepository
 import pl.ceranka.happypies.data.report.Report
 import pl.ceranka.happypies.data.report.ReportRepository
-import pl.ceranka.happypies.ui.common.toUserMessage
-import pl.ceranka.happypies.ui.media.PickedFile
-import pl.ceranka.happypies.ui.media_form.FormMedia
-import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
-import pl.ceranka.happypies.ui.media_form.MediaForm
-import pl.ceranka.happypies.ui.media_form.MediaFormUiState
-import pl.ceranka.happypies.ui.media_form.MediaLimits
+import pl.ceranka.happypies.ui.feature.media.PickedFile
+import pl.ceranka.happypies.ui.feature.media_form.FormMedia
+import pl.ceranka.happypies.ui.feature.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.feature.media_form.MediaForm
+import pl.ceranka.happypies.ui.feature.media_form.MediaFormUiState
+import pl.ceranka.happypies.ui.feature.media_form.MediaLimits
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 class EditReportViewModel(
     private val reportRepository: ReportRepository,

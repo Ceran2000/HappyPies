@@ -45,11 +45,11 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import pl.ceranka.happypies.data.media.MediaType
-import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
-import pl.ceranka.happypies.ui.common.SnackbarEffect
-import pl.ceranka.happypies.ui.paging.EmptyListCard
-import pl.ceranka.happypies.ui.paging.PagingLazyColumn
-import pl.ceranka.happypies.ui.paging.pagingItems
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.paging.EmptyListCard
+import pl.ceranka.happypies.ui.component.paging.PagingLazyColumn
+import pl.ceranka.happypies.ui.component.paging.pagingItems
+import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
 fun TrainerMaterialsScreen(onAddMaterialClick: () -> Unit, onMaterialClick: (materialId: String) -> Unit) {

@@ -40,9 +40,9 @@ import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.report.Report
 import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.TrainerRepository
-import pl.ceranka.happypies.ui.common.ClientSpacePeople
-import pl.ceranka.happypies.ui.common.formatDateTime
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.feature.report.ClientSpacePeople
+import pl.ceranka.happypies.ui.util.formatDateTime
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReportDetailsViewModel(

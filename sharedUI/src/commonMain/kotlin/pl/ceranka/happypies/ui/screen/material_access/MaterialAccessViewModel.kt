@@ -18,9 +18,9 @@ import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.material.Material
 import pl.ceranka.happypies.data.material.MaterialRepository
-import pl.ceranka.happypies.ui.component.material_access.ClientAccessSelection
-import pl.ceranka.happypies.ui.component.material_access.ClientAccessUiState
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.feature.material_access.ClientAccessSelection
+import pl.ceranka.happypies.ui.feature.material_access.ClientAccessUiState
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 class MaterialAccessViewModel(
     private val materialRepository: MaterialRepository,

@@ -28,7 +28,7 @@ import pl.ceranka.happypies.fakes.annasTrainer
 import pl.ceranka.happypies.fakes.eventsOf
 import pl.ceranka.happypies.fakes.report
 import pl.ceranka.happypies.fakes.trainer
-import pl.ceranka.happypies.ui.common.ReportListItem
+import pl.ceranka.happypies.ui.feature.report.ReportListItem
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

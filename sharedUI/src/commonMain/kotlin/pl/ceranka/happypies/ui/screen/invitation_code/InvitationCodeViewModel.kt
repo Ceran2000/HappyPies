@@ -21,7 +21,7 @@ import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.invitation.InvitationCode
 import pl.ceranka.happypies.data.invitation.InvitationException
 import pl.ceranka.happypies.data.invitation.InvitationRepository
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 class InvitationCodeViewModel(private val invitationRepository: InvitationRepository) : ViewModel() {
 

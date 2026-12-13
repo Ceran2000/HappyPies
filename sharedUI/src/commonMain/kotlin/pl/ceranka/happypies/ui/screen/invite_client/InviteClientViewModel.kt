@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.invitation.InvitationException
 import pl.ceranka.happypies.data.invitation.InvitationRepository
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 private val EMAIL = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 

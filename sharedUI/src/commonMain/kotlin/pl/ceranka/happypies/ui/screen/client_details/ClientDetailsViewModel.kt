@@ -34,9 +34,9 @@ import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.TrainerRepository
-import pl.ceranka.happypies.ui.common.ReportListItem
-import pl.ceranka.happypies.ui.common.reportListItems
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.feature.report.ReportListItem
+import pl.ceranka.happypies.ui.feature.report.reportListItems
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClientDetailsViewModel(

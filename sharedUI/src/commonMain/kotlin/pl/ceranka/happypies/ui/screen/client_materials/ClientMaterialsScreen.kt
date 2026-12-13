@@ -13,7 +13,7 @@ import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.materials_client_subtitle
 import happypies.sharedui.generated.resources.materials_title
 import org.jetbrains.compose.resources.stringResource
-import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
 
 @Composable
 fun ClientMaterialsScreen() {

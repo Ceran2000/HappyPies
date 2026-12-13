@@ -23,7 +23,7 @@ import pl.ceranka.happypies.data.invitation.InvitationException
 import pl.ceranka.happypies.fakes.FakeAuthManager
 import pl.ceranka.happypies.fakes.FakeInvitationRepository
 import pl.ceranka.happypies.fakes.ewasInvitationPreview
-import pl.ceranka.happypies.ui.common.PasswordsCheck
+import pl.ceranka.happypies.ui.util.PasswordsCheck
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

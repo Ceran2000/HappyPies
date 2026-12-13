@@ -43,11 +43,11 @@ import happypies.sharedui.generated.resources.forgot_password_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.MessageScreen
-import pl.ceranka.happypies.ui.common.ProgressButton
-import pl.ceranka.happypies.ui.common.clearFocusOnTap
-import pl.ceranka.happypies.ui.common.filledFieldColors
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.MessageScreen
+import pl.ceranka.happypies.ui.component.ProgressButton
+import pl.ceranka.happypies.ui.component.filledFieldColors
+import pl.ceranka.happypies.ui.util.clearFocusOnTap
 
 @Composable
 fun ForgotPasswordScreen(

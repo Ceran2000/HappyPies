@@ -66,19 +66,19 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.EventEffect
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.MediaGrid
-import pl.ceranka.happypies.ui.common.MediaTileFrame
-import pl.ceranka.happypies.ui.common.PhotoTileContent
-import pl.ceranka.happypies.ui.common.SectionLabel
-import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
-import pl.ceranka.happypies.ui.common.SnackbarEffect
-import pl.ceranka.happypies.ui.common.formatMegabytes
-import pl.ceranka.happypies.ui.media.rememberVideoPlayerLauncher
-import pl.ceranka.happypies.ui.screen.report_details.PhotoViewer
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.SectionLabel
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.feature.media.MediaGrid
+import pl.ceranka.happypies.ui.feature.media.MediaTileFrame
+import pl.ceranka.happypies.ui.feature.media.PhotoTileContent
+import pl.ceranka.happypies.ui.feature.media.PhotoViewer
+import pl.ceranka.happypies.ui.feature.media.rememberVideoPlayerLauncher
+import pl.ceranka.happypies.ui.util.EventEffect
+import pl.ceranka.happypies.ui.util.SnackbarEffect
+import pl.ceranka.happypies.ui.util.formatMegabytes
 
 @Composable
 fun MaterialDetailsScreen(

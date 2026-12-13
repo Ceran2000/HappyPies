@@ -22,11 +22,11 @@ import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.fakes.uploadedMedia
 import pl.ceranka.happypies.fakes.uploadedVideo
-import pl.ceranka.happypies.ui.media.PickedFile
-import pl.ceranka.happypies.ui.media_form.FormMedia
-import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
-import pl.ceranka.happypies.ui.media_form.MediaLimits
-import pl.ceranka.happypies.ui.media_form.SaveStatus
+import pl.ceranka.happypies.ui.feature.media.PickedFile
+import pl.ceranka.happypies.ui.feature.media_form.FormMedia
+import pl.ceranka.happypies.ui.feature.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.feature.media_form.MediaLimits
+import pl.ceranka.happypies.ui.feature.media_form.SaveStatus
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

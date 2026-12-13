@@ -3,8 +3,8 @@ package pl.ceranka.happypies.ui.screen.client_home
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.client.Client
 import pl.ceranka.happypies.data.trainer.Trainer
-import pl.ceranka.happypies.ui.common.firstNameOf
-import pl.ceranka.happypies.ui.common.initialsOf
+import pl.ceranka.happypies.ui.util.firstNameOf
+import pl.ceranka.happypies.ui.util.initialsOf
 
 sealed interface ClientHomeUiState {
 

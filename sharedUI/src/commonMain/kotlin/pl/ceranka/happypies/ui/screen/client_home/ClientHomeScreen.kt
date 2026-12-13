@@ -59,15 +59,15 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.ReportListItem
-import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
-import pl.ceranka.happypies.ui.common.SnackbarEffect
-import pl.ceranka.happypies.ui.common.reportItems
-import pl.ceranka.happypies.ui.paging.EmptyListCard
-import pl.ceranka.happypies.ui.paging.PagingLazyColumn
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.paging.EmptyListCard
+import pl.ceranka.happypies.ui.component.paging.PagingLazyColumn
+import pl.ceranka.happypies.ui.feature.report.ReportListItem
+import pl.ceranka.happypies.ui.feature.report.reportItems
+import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
 fun ClientHomeScreen(

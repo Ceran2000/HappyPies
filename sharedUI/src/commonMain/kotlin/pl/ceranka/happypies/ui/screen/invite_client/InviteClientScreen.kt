@@ -42,11 +42,11 @@ import happypies.sharedui.generated.resources.invite_client_send
 import happypies.sharedui.generated.resources.invite_client_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.ProgressButton
-import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
-import pl.ceranka.happypies.ui.common.clearFocusOnTap
-import pl.ceranka.happypies.ui.common.filledFieldColors
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.ProgressButton
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.filledFieldColors
+import pl.ceranka.happypies.ui.util.clearFocusOnTap
 
 @Composable
 fun InviteClientScreen(

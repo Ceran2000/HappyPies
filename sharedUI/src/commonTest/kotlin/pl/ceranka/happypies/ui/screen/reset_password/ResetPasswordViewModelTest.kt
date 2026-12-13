@@ -19,7 +19,7 @@ import kotlinx.coroutines.test.setMain
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.fakes.FakeAuthManager
-import pl.ceranka.happypies.ui.common.PasswordsCheck
+import pl.ceranka.happypies.ui.util.PasswordsCheck
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

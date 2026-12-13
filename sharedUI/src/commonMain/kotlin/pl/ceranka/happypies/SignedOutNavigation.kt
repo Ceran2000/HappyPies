@@ -12,7 +12,7 @@ import pl.ceranka.happypies.navigation.entries.signedOutEntries
 import pl.ceranka.happypies.navigation.popTransition
 import pl.ceranka.happypies.navigation.pushTransition
 import pl.ceranka.happypies.navigation.routeSavedStateConfiguration
-import pl.ceranka.happypies.ui.common.EventEffect
+import pl.ceranka.happypies.ui.util.EventEffect
 
 @Composable
 fun SignedOutNavigation() {

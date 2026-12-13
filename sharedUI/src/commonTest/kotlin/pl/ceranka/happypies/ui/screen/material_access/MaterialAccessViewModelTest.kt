@@ -16,7 +16,7 @@ import pl.ceranka.happypies.fakes.FakeMaterialRepository
 import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.eventsOf
 import pl.ceranka.happypies.fakes.trainer
-import pl.ceranka.happypies.ui.component.material_access.ClientOption
+import pl.ceranka.happypies.ui.feature.material_access.ClientOption
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

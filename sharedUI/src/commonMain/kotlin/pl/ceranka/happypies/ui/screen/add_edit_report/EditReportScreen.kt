@@ -14,10 +14,10 @@ import happypies.sharedui.generated.resources.report_form_save
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.media_form.MediaFormFields
-import pl.ceranka.happypies.ui.media_form.MediaFormLayout
-import pl.ceranka.happypies.ui.media_form.SaveBar
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.feature.media_form.MediaFormFields
+import pl.ceranka.happypies.ui.feature.media_form.MediaFormLayout
+import pl.ceranka.happypies.ui.feature.media_form.SaveBar
 
 @Composable
 fun EditReportScreen(

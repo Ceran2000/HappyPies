@@ -2,7 +2,7 @@ package pl.ceranka.happypies.ui.screen.client_list
 
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.client.Client
-import pl.ceranka.happypies.ui.common.firstNameOf
+import pl.ceranka.happypies.ui.util.firstNameOf
 
 sealed interface ClientListUiState {
     data object Loading : ClientListUiState

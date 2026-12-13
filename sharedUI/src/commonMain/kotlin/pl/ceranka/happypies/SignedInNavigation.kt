@@ -16,7 +16,7 @@ import pl.ceranka.happypies.navigation.entries.trainerEntries
 import pl.ceranka.happypies.navigation.popTransition
 import pl.ceranka.happypies.navigation.pushTransition
 import pl.ceranka.happypies.navigation.rememberMainTabsState
-import pl.ceranka.happypies.ui.common.MainNavigationBar
+import pl.ceranka.happypies.ui.component.MainNavigationBar
 
 @Composable
 fun SignedInNavigation(

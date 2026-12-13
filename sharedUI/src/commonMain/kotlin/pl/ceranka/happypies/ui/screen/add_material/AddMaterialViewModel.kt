@@ -21,14 +21,14 @@ import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.material.MaterialRepository
 import pl.ceranka.happypies.data.material.NewMaterial
 import pl.ceranka.happypies.data.media.MediaRepository
-import pl.ceranka.happypies.ui.component.material_access.ClientAccessSelection
-import pl.ceranka.happypies.ui.common.toUserMessage
-import pl.ceranka.happypies.ui.media.PickedFile
-import pl.ceranka.happypies.ui.media_form.FormMedia
-import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
-import pl.ceranka.happypies.ui.media_form.MediaForm
-import pl.ceranka.happypies.ui.media_form.MediaFormUiState
-import pl.ceranka.happypies.ui.media_form.MediaLimits
+import pl.ceranka.happypies.ui.feature.material_access.ClientAccessSelection
+import pl.ceranka.happypies.ui.feature.media.PickedFile
+import pl.ceranka.happypies.ui.feature.media_form.FormMedia
+import pl.ceranka.happypies.ui.feature.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.feature.media_form.MediaForm
+import pl.ceranka.happypies.ui.feature.media_form.MediaFormUiState
+import pl.ceranka.happypies.ui.feature.media_form.MediaLimits
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 class AddMaterialViewModel(
     private val materialRepository: MaterialRepository,

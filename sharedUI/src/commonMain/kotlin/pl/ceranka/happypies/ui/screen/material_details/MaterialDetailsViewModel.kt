@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.material.MaterialRepository
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MaterialDetailsViewModel(

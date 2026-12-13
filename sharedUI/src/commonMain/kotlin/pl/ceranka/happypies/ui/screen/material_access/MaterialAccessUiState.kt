@@ -1,7 +1,7 @@
 package pl.ceranka.happypies.ui.screen.material_access
 
 import org.jetbrains.compose.resources.StringResource
-import pl.ceranka.happypies.ui.component.material_access.ClientAccessUiState
+import pl.ceranka.happypies.ui.feature.material_access.ClientAccessUiState
 
 sealed interface MaterialAccessUiState {
 

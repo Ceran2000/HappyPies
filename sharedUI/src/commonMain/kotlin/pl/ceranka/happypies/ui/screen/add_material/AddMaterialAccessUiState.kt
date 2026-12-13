@@ -1,6 +1,6 @@
 package pl.ceranka.happypies.ui.screen.add_material
 
-import pl.ceranka.happypies.ui.component.material_access.ClientAccessUiState
+import pl.ceranka.happypies.ui.feature.material_access.ClientAccessUiState
 
 data class AddMaterialAccessUiState(
     val clientCount: Int,

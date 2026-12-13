@@ -36,10 +36,10 @@ import happypies.sharedui.generated.resources.login_password
 import happypies.sharedui.generated.resources.login_sign_in
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import pl.ceranka.happypies.ui.common.AppLogo
-import pl.ceranka.happypies.ui.common.ProgressButton
-import pl.ceranka.happypies.ui.common.clearFocusOnTap
-import pl.ceranka.happypies.ui.common.filledFieldColors
+import pl.ceranka.happypies.ui.component.AppLogo
+import pl.ceranka.happypies.ui.component.ProgressButton
+import pl.ceranka.happypies.ui.component.filledFieldColors
+import pl.ceranka.happypies.ui.util.clearFocusOnTap
 
 @Composable
 fun LoginScreen(

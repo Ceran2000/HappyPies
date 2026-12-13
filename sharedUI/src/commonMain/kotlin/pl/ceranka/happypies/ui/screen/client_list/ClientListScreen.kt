@@ -73,14 +73,14 @@ import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import pl.ceranka.happypies.data.client.Client
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.InitialsAvatar
-import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
-import pl.ceranka.happypies.ui.common.SnackbarEffect
-import pl.ceranka.happypies.ui.common.dashedBorder
-import pl.ceranka.happypies.ui.common.initialsOf
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.InitialsAvatar
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.dashedBorder
+import pl.ceranka.happypies.ui.util.SnackbarEffect
+import pl.ceranka.happypies.ui.util.initialsOf
 
 @Composable
 fun ClientListScreen(

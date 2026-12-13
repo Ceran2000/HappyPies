@@ -20,14 +20,14 @@ import happypies.sharedui.generated.resources.client_access_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.component.material_access.ClientAccessDoneBar
-import pl.ceranka.happypies.ui.component.material_access.ClientAccessList
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.EventEffect
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
-import pl.ceranka.happypies.ui.common.SnackbarEffect
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.feature.material_access.ClientAccessDoneBar
+import pl.ceranka.happypies.ui.feature.material_access.ClientAccessList
+import pl.ceranka.happypies.ui.util.EventEffect
+import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
 fun MaterialAccessScreen(materialId: String, onClose: () -> Unit) {

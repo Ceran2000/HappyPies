@@ -42,8 +42,8 @@ import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.invitation.Invitation
 import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationRepository
-import pl.ceranka.happypies.ui.common.formatDate
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.util.formatDate
+import pl.ceranka.happypies.ui.util.toUserMessage
 import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
