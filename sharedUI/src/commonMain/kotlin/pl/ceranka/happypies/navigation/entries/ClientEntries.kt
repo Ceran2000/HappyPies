@@ -5,12 +5,15 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import pl.ceranka.happypies.navigation.Route
 import pl.ceranka.happypies.ui.screen.client_home.ClientHomeScreen
+import pl.ceranka.happypies.ui.screen.client_material_details.ClientMaterialDetailsScreen
 import pl.ceranka.happypies.ui.screen.client_materials.ClientMaterialsScreen
 
 fun EntryProviderScope<NavKey>.clientEntries(
     backStack: NavBackStack<NavKey>,
     onLogout: () -> Unit
 ) {
+    val onNavigateBack: () -> Unit = { backStack.removeLastOrNull() }
+
     entry<Route.ClientHome> { route ->
         ClientHomeScreen(
             clientId = route.clientId,
@@ -20,6 +23,11 @@ fun EntryProviderScope<NavKey>.clientEntries(
         )
     }
     entry<Route.ClientMaterials> {
-        ClientMaterialsScreen()
+        ClientMaterialsScreen(
+            onMaterialClick = { materialId -> backStack.add(Route.ClientMaterialDetail(materialId)) }
+        )
+    }
+    entry<Route.ClientMaterialDetail> { route ->
+        ClientMaterialDetailsScreen(materialId = route.materialId, onBack = onNavigateBack)
     }
 }

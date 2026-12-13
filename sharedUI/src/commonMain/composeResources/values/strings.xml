@@ -247,6 +247,10 @@
     <string name="material_details_delete_message">Materiał zniknie razem z filmami i zdjęciami, także u klientów z dostępem. Tego nie można cofnąć.</string>
     <!-- [/MaterialDetails] -->
 
+    <!-- [ClientMaterialDetails] -->
+    <string name="client_material_details_added">Dodano %1$s</string>
+    <!-- [/ClientMaterialDetails] -->
+
     <!-- [MaterialForm] -->
     <string name="add_material_title">Nowy materiał</string>
     <string name="edit_material_title">Edytuj materiał</string>

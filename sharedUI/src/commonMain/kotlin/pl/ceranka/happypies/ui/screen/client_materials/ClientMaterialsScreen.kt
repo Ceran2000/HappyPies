@@ -34,18 +34,22 @@ import pl.ceranka.happypies.ui.feature.material.UnreadableMaterialCard
 import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
-fun ClientMaterialsScreen() {
+fun ClientMaterialsScreen(onMaterialClick: (materialId: String) -> Unit) {
     val viewModel = koinViewModel<ClientMaterialsViewModel>()
     val materials = viewModel.materials.collectAsLazyPagingItems()
     val snackbarHostState = remember { SnackbarHostState() }
 
     SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
 
-    ClientMaterialsContent(materials = materials, snackbarHostState = snackbarHostState)
+    ClientMaterialsContent(materials = materials, snackbarHostState = snackbarHostState, onMaterialClick = onMaterialClick)
 }
 
 @Composable
-private fun ClientMaterialsContent(materials: LazyPagingItems<ClientMaterialListItem>, snackbarHostState: SnackbarHostState) {
+private fun ClientMaterialsContent(
+    materials: LazyPagingItems<ClientMaterialListItem>,
+    snackbarHostState: SnackbarHostState,
+    onMaterialClick: (materialId: String) -> Unit
+) {
     SignedInScreenScaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
         PagingLazyColumn(
             items = materials,
@@ -54,7 +58,7 @@ private fun ClientMaterialsContent(materials: LazyPagingItems<ClientMaterialList
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             header()
-            materialItems(materials)
+            materialItems(materials, onMaterialClick)
         }
     }
 }
@@ -75,7 +79,7 @@ private fun LazyListScope.header() {
     }
 }
 
-private fun LazyListScope.materialItems(materials: LazyPagingItems<ClientMaterialListItem>) {
+private fun LazyListScope.materialItems(materials: LazyPagingItems<ClientMaterialListItem>, onMaterialClick: (materialId: String) -> Unit) {
     pagingItems(
         items = materials,
         key = { it.id },
@@ -88,7 +92,7 @@ private fun LazyListScope.materialItems(materials: LazyPagingItems<ClientMateria
         }
     ) { material ->
         when (material) {
-            is ClientMaterialListItem.Readable -> MaterialCard(material)
+            is ClientMaterialListItem.Readable -> MaterialCard(material, onClick = { onMaterialClick(material.id) })
             is ClientMaterialListItem.Unreadable -> UnreadableMaterialCard()
         }
     }
@@ -100,8 +104,8 @@ private val ClientMaterialListItem.contentType: String get() = when (this) {
 }
 
 @Composable
-private fun MaterialCard(material: ClientMaterialListItem.Readable) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+private fun MaterialCard(material: ClientMaterialListItem.Readable, onClick: () -> Unit) {
+    ElevatedCard(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         MaterialCardContent(
             title = material.title,
             description = material.description,
