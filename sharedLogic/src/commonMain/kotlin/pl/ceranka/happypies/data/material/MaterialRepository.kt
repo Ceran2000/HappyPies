@@ -2,6 +2,7 @@ package pl.ceranka.happypies.data.material
 
 import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
+import pl.ceranka.happypies.data.media.MediaItem
 
 interface MaterialRepository {
 
@@ -14,11 +15,17 @@ interface MaterialRepository {
     /** Emits after this app deleted a material. */
     val materialDeletions: Flow<Unit>
 
+    /** Emits the id of a material this app updated. */
+    val materialUpdates: Flow<String>
+
     @Throws(Exception::class)
     suspend fun getMaterial(materialId: String): Material
 
     @Throws(Exception::class)
     suspend fun createMaterial(material: NewMaterial): String
+
+    @Throws(Exception::class)
+    suspend fun updateMaterial(materialId: String, title: String, description: String?, media: List<MediaItem>)
 
     @Throws(Exception::class)
     suspend fun deleteMaterial(materialId: String)

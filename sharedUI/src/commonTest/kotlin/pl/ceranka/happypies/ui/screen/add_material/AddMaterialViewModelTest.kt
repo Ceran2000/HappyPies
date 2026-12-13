@@ -2,7 +2,7 @@ package pl.ceranka.happypies.ui.screen.add_material
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.add_material_title_required
+import happypies.sharedui.generated.resources.material_form_title_required
 import happypies.sharedui.generated.resources.error_unavailable
 import happypies.sharedui.generated.resources.media_form_session_expired
 import happypies.sharedui.generated.resources.media_form_too_large
@@ -74,7 +74,7 @@ class AddMaterialViewModelTest {
 
         viewModel.onSaveClick()
 
-        assertEquals(Res.string.add_material_title_required, viewModel.uiState.value.titleFieldErrorMessage)
+        assertEquals(Res.string.material_form_title_required, viewModel.uiState.value.titleFieldErrorMessage)
         assertTrue(materials.created.isEmpty())
     }
 

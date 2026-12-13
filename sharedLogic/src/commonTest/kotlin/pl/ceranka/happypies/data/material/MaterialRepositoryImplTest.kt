@@ -249,4 +249,39 @@ class MaterialRepositoryImplTest {
         assertEquals(1, generations.size)
         assertEquals(0, deletions.size)
     }
+
+    @Test
+    fun updateMaterialWritesTheEditableFieldsReloadsAndAnnouncesTheUpdate() = runTest {
+        val generations = collect(repository.trainerMaterials("trainer-1"))
+        val updates = collect(repository.materialUpdates)
+
+        repository.updateMaterial("m1", "Siad przy nodze", description = null, media = listOf(videoItem))
+
+        val write = gateway.writes.single()
+        assertEquals("update", write.operation)
+        assertEquals("m1", write.id)
+        assertEquals(
+            mapOf(
+                MaterialFirestoreFields.TITLE to StringValue("Siad przy nodze"),
+                MaterialFirestoreFields.DESCRIPTION to NullValue,
+                MaterialFirestoreFields.MEDIA to ArrayValue(listOf(video)),
+                MaterialFirestoreFields.UPDATED_AT to ServerTimestamp
+            ),
+            write.fields
+        )
+        assertEquals(2, generations.size)
+        assertEquals(listOf("m1"), updates)
+    }
+
+    @Test
+    fun failedUpdateThrowsWithoutReloadOrUpdate() = runTest {
+        val generations = collect(repository.trainerMaterials("trainer-1"))
+        val updates = collect(repository.materialUpdates)
+        gateway.writeResult = WriteResult.Failure(DataException.Unavailable("offline"))
+
+        assertFailsWith<DataException.Unavailable> { repository.updateMaterial("m1", "Siad", description = null, media = emptyList()) }
+
+        assertEquals(1, generations.size)
+        assertEquals(emptyList(), updates)
+    }
 }

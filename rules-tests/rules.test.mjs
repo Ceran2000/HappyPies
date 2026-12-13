@@ -149,7 +149,14 @@ describe("materials", () => {
   test("klient jeszcze nie czyta materiału", () => assertFails(getDoc(doc(db(K), "materials", "m1"))));
   test("inny trener nie listuje cudzych materiałów", () => assertFails(getDocs(trainerMaterials(T2, T))));
   test("nikt nie listuje wszystkich materiałów", () => assertFails(getDocs(collection(db(T), "materials"))));
-  test("trener jeszcze nie edytuje materiału", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), { title: "Zmieniony" })));
+  const materialEdit = (fields = {}) => ({ title: "Zmieniony", description: "Opis", media: [], updatedAt: serverTimestamp(), ...fields });
+  test("trener edytuje swój materiał", () => assertSucceeds(updateDoc(doc(db(T), "materials", "m1"), materialEdit())));
+  test("edycja nie zmienia dostępu", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), materialEdit({ clientIds: [K] }))));
+  test("edycja nie zmienia trenera", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), materialEdit({ trainerId: T2 }))));
+  test("edycja nie zmienia daty utworzenia", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), materialEdit({ createdAt: serverTimestamp() }))));
+  test("data edycji materiału z serwera", () => assertFails(updateDoc(doc(db(T), "materials", "m1"), materialEdit({ updatedAt: past }))));
+  test("inny trener nie edytuje materiału", () => assertFails(updateDoc(doc(db(T2), "materials", "m1"), materialEdit())));
+  test("klient nie edytuje materiału", () => assertFails(updateDoc(doc(db(K), "materials", "m1"), materialEdit())));
   test("trener usuwa swój materiał", () => assertSucceeds(deleteDoc(doc(db(T), "materials", "m1"))));
   test("inny trener nie usuwa materiału", () => assertFails(deleteDoc(doc(db(T2), "materials", "m1"))));
   test("klient nie usuwa materiału", () => assertFails(deleteDoc(doc(db(K), "materials", "m1"))));

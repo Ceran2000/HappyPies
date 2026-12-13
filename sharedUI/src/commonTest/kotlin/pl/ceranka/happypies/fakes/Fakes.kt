@@ -317,6 +317,18 @@ class FakeMaterialRepository : MaterialRepository {
         return stored[materialId] ?: throw DataException.NotFound("Material $materialId does not exist")
     }
 
+    data class Update(val materialId: String, val title: String, val description: String?, val media: List<MediaItem>)
+
+    override val materialUpdates = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val updated = mutableListOf<Update>()
+    var updateError: Exception? = null
+
+    override suspend fun updateMaterial(materialId: String, title: String, description: String?, media: List<MediaItem>) {
+        updated += Update(materialId, title, description, media)
+        updateError?.let { throw it }
+        materialUpdates.emit(materialId)
+    }
+
     override val materialDeletions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val deleted = mutableListOf<String>()
     var deleteError: Exception? = null

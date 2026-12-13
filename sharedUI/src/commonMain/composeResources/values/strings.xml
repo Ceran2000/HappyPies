@@ -239,18 +239,20 @@
     <string name="material_details_access">Dostęp</string>
     <string name="material_details_play_video">Odtwórz film</string>
     <string name="material_details_open_photo">Otwórz zdjęcie</string>
+    <string name="material_details_edit">Edytuj materiał</string>
     <string name="material_details_delete">Usuń materiał</string>
     <string name="material_details_delete_title">Usunąć materiał?</string>
     <string name="material_details_delete_message">Materiał zniknie razem z filmami i zdjęciami, także u klientów z dostępem. Tego nie można cofnąć.</string>
     <!-- [/MaterialDetails] -->
 
-    <!-- [AddMaterial] -->
+    <!-- [MaterialForm] -->
     <string name="add_material_title">Nowy materiał</string>
-    <string name="add_material_description_placeholder">Czego dotyczy materiał?</string>
-    <string name="add_material_video_size_hint">Film do %1$d MB po kompresji</string>
-    <string name="add_material_save">Zapisz materiał</string>
-    <string name="add_material_title_required">Podaj tytuł materiału</string>
-    <!-- [/AddMaterial] -->
+    <string name="edit_material_title">Edytuj materiał</string>
+    <string name="material_form_description_placeholder">Czego dotyczy materiał?</string>
+    <string name="material_form_video_size_hint">Film do %1$d MB po kompresji</string>
+    <string name="material_form_save">Zapisz materiał</string>
+    <string name="material_form_title_required">Podaj tytuł materiału</string>
+    <!-- [/MaterialForm] -->
 
     <!-- [Paging] -->
     <string name="paging_offline_stale">Nie udało się połączyć z serwerem. Lista może być nieaktualna.</string>

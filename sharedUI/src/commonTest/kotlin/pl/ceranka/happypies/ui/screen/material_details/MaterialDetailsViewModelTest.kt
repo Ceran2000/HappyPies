@@ -127,4 +127,27 @@ class MaterialDetailsViewModelTest {
         assertEquals(listOf(Res.string.error_unavailable), messages)
         assertEquals(emptyList(), closed)
     }
+
+    @Test
+    fun updatedMaterialIsLoadedAgain() = runTest {
+        materials.stored["m1"] = material
+        val viewModel = createViewModel()
+
+        val edited = material.copy(title = "Siad przy nodze")
+        materials.stored["m1"] = edited
+        materials.updateMaterial("m1", edited.title, edited.description, edited.media)
+
+        assertEquals(MaterialDetailsUiState.ShowContent.from(edited), viewModel.uiState.value)
+        assertEquals(listOf("m1", "m1"), materials.loadedIds)
+    }
+
+    @Test
+    fun updateOfAnotherMaterialIsIgnored() = runTest {
+        materials.stored["m1"] = material
+        createViewModel()
+
+        materials.updateMaterial("m2", "Waruj", null, emptyList())
+
+        assertEquals(listOf("m1"), materials.loadedIds)
+    }
 }

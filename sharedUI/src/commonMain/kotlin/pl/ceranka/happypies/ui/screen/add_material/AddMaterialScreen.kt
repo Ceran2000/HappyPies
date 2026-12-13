@@ -7,10 +7,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.add_material_description_placeholder
-import happypies.sharedui.generated.resources.add_material_save
+import happypies.sharedui.generated.resources.material_form_description_placeholder
+import happypies.sharedui.generated.resources.material_form_save
 import happypies.sharedui.generated.resources.add_material_title
-import happypies.sharedui.generated.resources.add_material_video_size_hint
+import happypies.sharedui.generated.resources.material_form_video_size_hint
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import pl.ceranka.happypies.ui.media_form.MediaFormFields
@@ -34,19 +34,19 @@ fun AddMaterialScreen(
         cancelButtonEnabled = uiState.cancelButtonEnabled,
         onCancel = onCancel,
         bottomBar = {
-            SaveBar(text = stringResource(Res.string.add_material_save), saveStatus = uiState.saveStatus, enabled = uiState.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
+            SaveBar(text = stringResource(Res.string.material_form_save), saveStatus = uiState.saveStatus, enabled = uiState.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
         }
     ) {
         MediaFormFields(
             state = uiState,
             titleState = viewModel.titleState,
             descriptionState = viewModel.descriptionState,
-            descriptionPlaceholder = stringResource(Res.string.add_material_description_placeholder),
+            descriptionPlaceholder = stringResource(Res.string.material_form_description_placeholder),
             onMediaPicked = viewModel::onMediaPicked,
             onRemoveMediaClick = viewModel::onRemoveMediaClick
         )
         Text(
-            text = stringResource(Res.string.add_material_video_size_hint, uiState.maxVideoMegabytes),
+            text = stringResource(Res.string.material_form_video_size_hint, uiState.maxVideoMegabytes),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

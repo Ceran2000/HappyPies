@@ -14,8 +14,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -35,7 +38,9 @@ class MaterialDetailsViewModel(
 
     private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    val uiState: StateFlow<MaterialDetailsUiState> = retries
+    private val updates = materialRepository.materialUpdates.filter { it == materialId }.map { }
+
+    val uiState: StateFlow<MaterialDetailsUiState> = merge(retries, updates)
         .onStart { emit(Unit) }
         .flatMapLatest { load() }
         .stateIn(viewModelScope, SharingStarted.Lazily, MaterialDetailsUiState.Loading)

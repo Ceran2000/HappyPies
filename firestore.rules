@@ -69,7 +69,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow delete: if signedIn() && resource.data.trainerId == uid();
-      allow update: if false;
+      allow update: if signedIn() && resource.data.trainerId == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'description', 'media', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
     }
 
     match /invitations/{invitationId} {

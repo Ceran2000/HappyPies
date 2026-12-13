@@ -35,6 +35,7 @@ import pl.ceranka.happypies.ui.screen.add_edit_report.EditReportViewModel
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsViewModel
 import pl.ceranka.happypies.ui.screen.client_home.ClientHomeViewModel
 import pl.ceranka.happypies.ui.screen.client_list.ClientListViewModel
+import pl.ceranka.happypies.ui.screen.edit_material.EditMaterialViewModel
 import pl.ceranka.happypies.ui.screen.forgot_password.ForgotPasswordViewModel
 import pl.ceranka.happypies.ui.screen.invitation_code.InvitationCodeViewModel
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientViewModel
@@ -134,6 +135,11 @@ class ViewModelModuleTest {
     @Test
     fun resolvesMaterialDetailsViewModelWithMaterialId() {
         assertNotNull(koin.get<MaterialDetailsViewModel> { parametersOf("m1") })
+    }
+
+    @Test
+    fun resolvesEditMaterialViewModelWithMaterialId() {
+        assertNotNull(koin.get<EditMaterialViewModel> { parametersOf("m1") })
     }
 }
 

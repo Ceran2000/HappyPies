@@ -21,7 +21,8 @@ class RouteSavedStateTest {
             Route.ReportDetail("client-1", "r1"),
             Route.AddReport("client-1"),
             Route.EditReport("r1"),
-            Route.MaterialDetail("m1")
+            Route.MaterialDetail("m1"),
+            Route.EditMaterial("m1")
         )
 
         routes.forEach { route ->

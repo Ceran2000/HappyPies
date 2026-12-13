@@ -44,6 +44,9 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
     private val deleted = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val materialDeletions: Flow<Unit> = deleted
 
+    private val updated = MutableSharedFlow<String>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val materialUpdates: Flow<String> = updated
+
     override fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>> = channelFlow {
         val sources = InvalidatingPagingSourceFactory {
             FirestorePagingSource(
@@ -64,6 +67,18 @@ class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRe
         val id = gateway.add(Fields.COLLECTION, material.toFields()).documentIdOrThrow()
         materialsChanged.tryEmit(Unit)
         return id
+    }
+
+    override suspend fun updateMaterial(materialId: String, title: String, description: String?, media: List<MediaItem>) {
+        val fields = mapOf(
+            Fields.TITLE to StringValue(title),
+            Fields.DESCRIPTION to description.toFirestoreValue(),
+            Fields.MEDIA to media.toFirestoreValue(),
+            Fields.UPDATED_AT to ServerTimestamp
+        )
+        gateway.update(Fields.COLLECTION, materialId, fields).documentIdOrThrow()
+        materialsChanged.tryEmit(Unit)
+        updated.tryEmit(materialId)
     }
 
     override suspend fun deleteMaterial(materialId: String) {

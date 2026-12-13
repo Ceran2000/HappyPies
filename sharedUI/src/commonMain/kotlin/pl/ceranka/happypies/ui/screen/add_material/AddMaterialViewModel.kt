@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.add_material_title_required
+import happypies.sharedui.generated.resources.material_form_title_required
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -32,7 +32,7 @@ class AddMaterialViewModel(
 
     private val log = Logger.withTag("AddMaterial")
 
-    private val form = MediaForm(viewModelScope, mediaPreparer, MediaLimits.MATERIAL, Res.string.add_material_title_required)
+    private val form = MediaForm(viewModelScope, mediaPreparer, MediaLimits.MATERIAL, Res.string.material_form_title_required)
     val titleState: TextFieldState get() = form.titleState
     val descriptionState: TextFieldState get() = form.descriptionState
 

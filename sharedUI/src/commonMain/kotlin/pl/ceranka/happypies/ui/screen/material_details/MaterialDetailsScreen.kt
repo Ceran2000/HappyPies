@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.AlertDialog
@@ -51,6 +52,7 @@ import happypies.sharedui.generated.resources.material_details_access
 import happypies.sharedui.generated.resources.material_details_delete
 import happypies.sharedui.generated.resources.material_details_delete_message
 import happypies.sharedui.generated.resources.material_details_delete_title
+import happypies.sharedui.generated.resources.material_details_edit
 import happypies.sharedui.generated.resources.material_details_open_photo
 import happypies.sharedui.generated.resources.material_details_photos
 import happypies.sharedui.generated.resources.material_details_play_video
@@ -80,6 +82,7 @@ import pl.ceranka.happypies.ui.screen.report_details.PhotoViewer
 fun MaterialDetailsScreen(
     materialId: String,
     onBack: () -> Unit,
+    onEditClick: () -> Unit,
     onDeleted: () -> Unit
 ) {
     val viewModel = koinViewModel<MaterialDetailsViewModel> { parametersOf(materialId) }
@@ -96,6 +99,7 @@ fun MaterialDetailsScreen(
         deleteDialogState = deleteDialogState,
         snackbarHostState = snackbarHostState,
         onBack = onBack,
+        onEditClick = onEditClick,
         onRetryClick = viewModel::onRetryClick,
         onVideoClick = videoPlayer::play,
         onDeleteClick = viewModel::onDeleteClick,
@@ -110,6 +114,7 @@ private fun MaterialDetailsContent(
     deleteDialogState: DeleteMaterialDialogUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
+    onEditClick: () -> Unit,
     onRetryClick: () -> Unit,
     onVideoClick: (url: String) -> Unit,
     onDeleteClick: () -> Unit,
@@ -123,6 +128,9 @@ private fun MaterialDetailsContent(
                 onBackClick = onBack,
                 actions = {
                     if (uiState is MaterialDetailsUiState.ShowContent) {
+                        IconButton(onClick = onEditClick) {
+                            Icon(Icons.Rounded.Edit, contentDescription = stringResource(Res.string.material_details_edit))
+                        }
                         IconButton(onClick = onDeleteClick, enabled = deleteDialogState.deleteButtonEnabled) {
                             Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.material_details_delete))
                         }
