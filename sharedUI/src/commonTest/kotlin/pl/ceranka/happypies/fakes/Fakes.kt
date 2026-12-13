@@ -21,9 +21,9 @@ import pl.ceranka.happypies.data.invitation.Invitation
 import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationPreview
 import pl.ceranka.happypies.data.invitation.InvitationRepository
+import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.MediaRepository
-import pl.ceranka.happypies.data.report.MediaItem
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.report.NewReport
 import pl.ceranka.happypies.data.report.Report
 import pl.ceranka.happypies.data.report.ReportComment
@@ -32,19 +32,19 @@ import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.Trainer
 import pl.ceranka.happypies.data.trainer.TrainerRepository
 import pl.ceranka.happypies.data.user.UserRole
+import pl.ceranka.happypies.firebase.auth.AuthManager
+import pl.ceranka.happypies.firebase.auth.AuthStateListener
+import pl.ceranka.happypies.firebase.auth.AuthUser
+import pl.ceranka.happypies.infrastructure.media.CompressedPhoto
 import pl.ceranka.happypies.infrastructure.media.CompressedVideo
 import pl.ceranka.happypies.infrastructure.media.CompressionHandle
+import pl.ceranka.happypies.infrastructure.media.PhotoCompressor
 import pl.ceranka.happypies.infrastructure.media.VideoCompressionEvent
 import pl.ceranka.happypies.infrastructure.media.VideoCompressionListener
 import pl.ceranka.happypies.infrastructure.media.VideoCompressionSettings
 import pl.ceranka.happypies.infrastructure.media.VideoCompressor
 import pl.ceranka.happypies.infrastructure.media.VideoDurationResult
 import pl.ceranka.happypies.infrastructure.media.VideoTranscoder
-import pl.ceranka.happypies.firebase.auth.AuthManager
-import pl.ceranka.happypies.firebase.auth.AuthStateListener
-import pl.ceranka.happypies.firebase.auth.AuthUser
-import pl.ceranka.happypies.infrastructure.media.CompressedPhoto
-import pl.ceranka.happypies.infrastructure.media.PhotoCompressor
 
 val anna = Client("client-1", "Anna Kowalska", "anna@przyklad.pl", trainerId = "trainer-1", listOf(Dog("Bala", "border collie")))
 val trainer = Account("trainer-1", "jan@przyklad.pl", "Jan Trener", UserRole.TRAINER)
@@ -280,7 +280,11 @@ class FakeMediaRepository : MediaRepository {
 
     data class Upload(val clientId: String, val type: MediaType, val localFileUri: String, val sizeBytes: Long)
 
+    data class MaterialUpload(val trainerId: String, val type: MediaType, val localFileUri: String, val sizeBytes: Long)
+
     val uploads = mutableListOf<Upload>()
+
+    val materialUploads = mutableListOf<MaterialUpload>()
 
     /** Uploads of these local files fail. */
     val failingUris = mutableSetOf<String>()
@@ -288,8 +292,17 @@ class FakeMediaRepository : MediaRepository {
     /** When set, each upload reports half of the file and waits for it, so a test can see the progress. */
     var uploadGate: CompletableDeferred<Unit>? = null
 
-    override suspend fun upload(clientId: String, type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
+    override suspend fun uploadReportMedia(clientId: String, type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
         uploads += Upload(clientId, type, localFileUri, sizeBytes)
+        return upload(type, localFileUri, sizeBytes, onProgress)
+    }
+
+    override suspend fun uploadMaterialMedia(trainerId: String, type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
+        materialUploads += MaterialUpload(trainerId, type, localFileUri, sizeBytes)
+        return upload(type, localFileUri, sizeBytes, onProgress)
+    }
+
+    private suspend fun upload(type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
         if (localFileUri in failingUris) throw DataException.Unavailable("offline")
         onProgress(sizeBytes / 2)
         uploadGate?.await()

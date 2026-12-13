@@ -35,8 +35,8 @@ import pl.ceranka.happypies.data.account.Account
 import pl.ceranka.happypies.data.account.AccountRepository
 import pl.ceranka.happypies.data.account.accountOrNull
 import pl.ceranka.happypies.data.client.ClientRepository
-import pl.ceranka.happypies.data.report.MediaItem
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.report.Report
 import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.TrainerRepository

@@ -3,10 +3,10 @@ package pl.ceranka.happypies.ui.screen.add_edit_report
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.error_unavailable
-import happypies.sharedui.generated.resources.report_form_session_expired
+import happypies.sharedui.generated.resources.media_form_session_expired
+import happypies.sharedui.generated.resources.media_form_too_large
+import happypies.sharedui.generated.resources.media_form_unreadable
 import happypies.sharedui.generated.resources.report_form_title_required
-import happypies.sharedui.generated.resources.report_form_media_too_large
-import happypies.sharedui.generated.resources.report_form_media_unreadable
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,19 +14,24 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import pl.ceranka.happypies.core.DataException
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.report.NewReport
 import pl.ceranka.happypies.data.user.UserRole
 import pl.ceranka.happypies.fakes.FakeMediaRepository
 import pl.ceranka.happypies.fakes.FakePhotoCompressor
-import pl.ceranka.happypies.fakes.FakeVideoCompressor
 import pl.ceranka.happypies.fakes.FakeReportRepository
+import pl.ceranka.happypies.fakes.FakeVideoCompressor
 import pl.ceranka.happypies.fakes.accountOf
 import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.fakes.uploadedMedia
 import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.ui.media.PickedFile
+import pl.ceranka.happypies.ui.media_form.FormMedia
+import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.media_form.MediaLimits
+import pl.ceranka.happypies.ui.media_form.SaveStatus
+import pl.ceranka.happypies.ui.media_form.countOf
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -43,7 +48,7 @@ class AddReportViewModelTest {
     private val photos = FakePhotoCompressor()
     private val videos = FakeVideoCompressor()
     private var account = accountOf(trainer)
-    private val viewModel by lazy { AddReportViewModel(reports, media, account, ReportMediaPreparer(photos, videos), anna.id) }
+    private val viewModel by lazy { AddReportViewModel(reports, media, account, FormMediaPreparer(photos, videos), anna.id) }
 
     @BeforeTest
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -128,7 +133,7 @@ class AddReportViewModelTest {
 
         viewModel.onSaveClick()
 
-        assertEquals(Res.string.report_form_session_expired, viewModel.uiState.value.saveErrorMessage)
+        assertEquals(Res.string.media_form_session_expired, viewModel.uiState.value.saveErrorMessage)
         assertTrue(reports.created.isEmpty())
     }
 
@@ -141,16 +146,16 @@ class AddReportViewModelTest {
         viewModel.onSaveClick()
 
         assertNull(viewModel.uiState.value.titleFieldErrorMessage)
-        assertEquals(Res.string.report_form_session_expired, viewModel.uiState.value.saveErrorMessage)
+        assertEquals(Res.string.media_form_session_expired, viewModel.uiState.value.saveErrorMessage)
     }
 
     private fun videoFile(name: String, sizeBytes: Long = 1_000) = PickedFile("file:///$name.mov", "video/quicktime", sizeBytes)
 
     private fun photoFile(name: String) = PickedFile("file:///$name.heic", "image/heic", 3_000_000)
 
-    private fun compressedVideo(name: String, sizeBytes: Long = 1_000) = ReportMedia.Compressed("file:///$name.mov", "file:///$name.mov", sizeBytes, MediaType.VIDEO)
+    private fun compressedVideo(name: String, sizeBytes: Long = 1_000) = FormMedia.Compressed("file:///$name.mov", "file:///$name.mov", sizeBytes, MediaType.VIDEO)
 
-    private fun compressedPhoto(name: String) = ReportMedia.Compressed("file:///$name.heic", "file:///$name.heic.jpg", 300_000, MediaType.PHOTO)
+    private fun compressedPhoto(name: String) = FormMedia.Compressed("file:///$name.heic", "file:///$name.heic.jpg", 300_000, MediaType.PHOTO)
 
     @Test
     fun uploadsPickedMediaBeforeSavingTheReport() {
@@ -187,7 +192,7 @@ class AddReportViewModelTest {
         photos.gate = gate
 
         viewModel.onMediaPicked(listOf(photoFile("p")))
-        assertEquals(listOf(ReportMedia.Compressing("file:///p.heic", MediaType.PHOTO, percent = 0)), viewModel.uiState.value.media)
+        assertEquals(listOf(FormMedia.Compressing("file:///p.heic", MediaType.PHOTO, percent = 0)), viewModel.uiState.value.media)
         assertFalse(viewModel.uiState.value.saveButtonEnabled)
         assertFalse(viewModel.uiState.value.addMediaButtonEnabled)
         gate.complete(Unit)
@@ -225,7 +230,7 @@ class AddReportViewModelTest {
 
         val failed = viewModel.uiState.value
         assertEquals(Res.string.error_unavailable, failed.saveErrorMessage)
-        assertEquals(listOf(ReportMedia.Uploaded(uploadedVideo("file:///a.mov", 1_000), previewUri = "file:///a.mov"), compressedVideo("b")), failed.media)
+        assertEquals(listOf(FormMedia.Uploaded(uploadedVideo("file:///a.mov", 1_000), previewUri = "file:///a.mov"), compressedVideo("b")), failed.media)
         assertTrue(reports.created.isEmpty())
 
         media.failingUris.clear()
@@ -289,7 +294,7 @@ class AddReportViewModelTest {
         viewModel.onSaveClick()
 
         assertEquals(
-            ReportMedia.Uploaded(uploadedMedia(MediaType.PHOTO, "file:///p.heic.jpg", 300_000), previewUri = "file:///p.heic.jpg"),
+            FormMedia.Uploaded(uploadedMedia(MediaType.PHOTO, "file:///p.heic.jpg", 300_000), previewUri = "file:///p.heic.jpg"),
             viewModel.uiState.value.media.first()
         )
     }
@@ -307,7 +312,7 @@ class AddReportViewModelTest {
         videos.compressedSizes["file:///a.mov"] = 20_000_000
         viewModel.onMediaPicked(listOf(videoFile("a", sizeBytes = 80_000_000)))
 
-        assertEquals(listOf("file:///a.mov" to MediaType.VIDEO.maxReportSizeBytes()), videos.compressed)
+        assertEquals(listOf("file:///a.mov" to MediaLimits.REPORT.maxSizeBytesOf(MediaType.VIDEO)), videos.compressed)
         assertEquals(listOf(compressedVideo("a", sizeBytes = 20_000_000)), viewModel.uiState.value.media)
     }
 
@@ -320,8 +325,8 @@ class AddReportViewModelTest {
         assertEquals(
             listOf(
                 compressedPhoto("p"),
-                ReportMedia.Compressing("file:///a.mov", MediaType.VIDEO, percent = 50),
-                ReportMedia.Compressing("file:///b.mov", MediaType.VIDEO, percent = 0)
+                FormMedia.Compressing("file:///a.mov", MediaType.VIDEO, percent = 50),
+                FormMedia.Compressing("file:///b.mov", MediaType.VIDEO, percent = 0)
             ),
             viewModel.uiState.value.media
         )
@@ -333,12 +338,12 @@ class AddReportViewModelTest {
 
     @Test
     fun filesOverTheSizeLimitAreRejected() {
-        photos.compressedSizes["file:///big.heic"] = MediaType.PHOTO.maxReportSizeBytes() + 1
-        videos.compressedSizes["file:///long.mov"] = MediaType.VIDEO.maxReportSizeBytes() + 1
+        photos.compressedSizes["file:///big.heic"] = MediaLimits.REPORT.maxSizeBytesOf(MediaType.PHOTO) + 1
+        videos.compressedSizes["file:///long.mov"] = MediaLimits.REPORT.maxSizeBytesOf(MediaType.VIDEO) + 1
         viewModel.onMediaPicked(listOf(photoFile("big"), videoFile("long"), videoFile("b")))
 
         assertEquals(listOf(compressedVideo("b")), viewModel.uiState.value.media)
-        assertEquals(Res.string.report_form_media_too_large, viewModel.uiState.value.mediaErrorMessage)
+        assertEquals(Res.string.media_form_too_large, viewModel.uiState.value.mediaErrorMessage)
     }
 
     @Test
@@ -347,7 +352,7 @@ class AddReportViewModelTest {
         viewModel.onMediaPicked(listOf(videoFile("a")))
 
         assertTrue(viewModel.uiState.value.media.isEmpty())
-        assertEquals(Res.string.report_form_media_unreadable, viewModel.uiState.value.mediaErrorMessage)
+        assertEquals(Res.string.media_form_unreadable, viewModel.uiState.value.mediaErrorMessage)
     }
 
     @Test
@@ -364,7 +369,7 @@ class AddReportViewModelTest {
         )
 
         assertEquals(listOf(compressedVideo("b")), viewModel.uiState.value.media)
-        assertEquals(Res.string.report_form_media_unreadable, viewModel.uiState.value.mediaErrorMessage)
+        assertEquals(Res.string.media_form_unreadable, viewModel.uiState.value.mediaErrorMessage)
     }
 
     @Test

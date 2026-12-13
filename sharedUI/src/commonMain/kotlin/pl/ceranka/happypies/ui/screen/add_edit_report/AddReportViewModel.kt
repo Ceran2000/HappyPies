@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.report_form_session_expired
+import happypies.sharedui.generated.resources.media_form_session_expired
 import happypies.sharedui.generated.resources.report_form_title_required
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,34 +21,48 @@ import pl.ceranka.happypies.data.report.NewReport
 import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.ui.common.toUserMessage
 import pl.ceranka.happypies.ui.media.PickedFile
+import pl.ceranka.happypies.ui.media_form.FormFields
+import pl.ceranka.happypies.ui.media_form.FormMedia
+import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.media_form.MediaLimits
+import pl.ceranka.happypies.ui.media_form.PreparedMedia
+import pl.ceranka.happypies.ui.media_form.SaveStatus
+import pl.ceranka.happypies.ui.media_form.distinctFrom
+import pl.ceranka.happypies.ui.media_form.pickErrorMessage
+import pl.ceranka.happypies.ui.media_form.saveStartStatus
+import pl.ceranka.happypies.ui.media_form.uploadCompressed
+import pl.ceranka.happypies.ui.media_form.uploadedItems
+import pl.ceranka.happypies.ui.media_form.withCompressionProgress
+import pl.ceranka.happypies.ui.media_form.withPreparationResult
+import pl.ceranka.happypies.ui.media_form.withUploaded
 
 class AddReportViewModel(
     private val reportRepository: ReportRepository,
-    mediaRepository: MediaRepository,
+    private val mediaRepository: MediaRepository,
     private val accountRepository: AccountRepository,
-    private val mediaPreparer: ReportMediaPreparer,
+    private val mediaPreparer: FormMediaPreparer,
     private val clientId: String
 ) : ViewModel() {
 
     private val log = Logger.withTag("AddReport")
-    private val mediaUploader by lazy { ReportMediaUploader(mediaRepository) }
 
-    private val reportFormFields = ReportFormFields()
-    val titleState: TextFieldState get() = reportFormFields.titleState
-    val descriptionState: TextFieldState get() = reportFormFields.descriptionState
+    private val formFields = FormFields()
+    val titleState: TextFieldState get() = formFields.titleState
+    val descriptionState: TextFieldState get() = formFields.descriptionState
 
     private val _uiState = MutableStateFlow(AddReportUiState.INITIAL)
     val uiState: StateFlow<AddReportUiState> = _uiState.asStateFlow()
 
     fun onMediaPicked(files: List<PickedFile>) {
         val newFiles = files.distinctFrom(uiState.value.media)
-        val compressing = newFiles.mapNotNull { ReportMedia.Compressing.fromPickedFileOrNull(it) }
+        val compressing = newFiles.mapNotNull { FormMedia.Compressing.fromPickedFileOrNull(it) }
         val rejected = List(newFiles.size - compressing.size) { PreparedMedia.Unreadable }
 
         _uiState.update { it.copy(media = it.media + compressing, mediaErrorMessage = null) }
         viewModelScope.launch {
             val prepared = mediaPreparer.prepare(
                 media = compressing,
+                limits = MediaLimits.REPORT,
                 onProgress = { file, percent -> _uiState.update { it.copy(media = it.media.withCompressionProgress(file.sourceUri, percent)) } },
                 onPrepared = { file, result -> _uiState.update { it.copy(media = it.media.withPreparationResult(file.sourceUri, result)) } }
             )
@@ -56,13 +70,13 @@ class AddReportViewModel(
         }
     }
 
-    fun onRemoveMediaClick(media: ReportMedia) {
+    fun onRemoveMediaClick(media: FormMedia) {
         _uiState.update { it.copy(media = it.media - media, mediaErrorMessage = null) }
     }
 
     fun onSaveClick() {
         clearErrors()
-        if (reportFormFields.title.isEmpty()) return showTitleRequiredError()
+        if (formFields.title.isEmpty()) return showTitleRequiredError()
         val viewer = accountRepository.state.value.accountOrNull ?: return showSessionExpiredError()
         createReport(viewer)
     }
@@ -76,7 +90,7 @@ class AddReportViewModel(
     }
 
     private fun showSessionExpiredError() {
-        _uiState.update { it.copy(saveErrorMessage = Res.string.report_form_session_expired) }
+        _uiState.update { it.copy(saveErrorMessage = Res.string.media_form_session_expired) }
     }
 
     private fun createReport(viewer: Account) {
@@ -89,8 +103,8 @@ class AddReportViewModel(
                 reportRepository.createReport(
                     NewReport(
                         clientId,
-                        reportFormFields.title,
-                        reportFormFields.description,
+                        formFields.title,
+                        formFields.description,
                         authorId = viewer.uid,
                         authorRole = viewer.role,
                         media = uiState.value.media.uploadedItems()
@@ -107,9 +121,9 @@ class AddReportViewModel(
     }
 
     private suspend fun uploadPickedMedia() {
-        mediaUploader.uploadCompressed(
-            clientId = clientId,
+        uploadCompressed(
             media = uiState.value.media,
+            upload = { file, onProgress -> mediaRepository.uploadReportMedia(clientId, file.type, file.localFileUri, file.sizeBytes, onProgress) },
             onProgress = { totalPercent ->
                 _uiState.update {
                     it.copy(saveStatus = SaveStatus.Uploading(totalPercent))

@@ -151,23 +151,26 @@
     <string name="report_card_unreadable">Nie można wyświetlić raportu</string>
     <!-- [/ReportCard] -->
 
+    <!-- [MediaForm] -->
+    <string name="media_form_title_label">Tytuł (wymagany)</string>
+    <string name="media_form_description_label">Opis</string>
+    <string name="media_form_session_expired">Sesja wygasła. Zaloguj się ponownie.</string>
+    <string name="media_form_add_photos">Dodaj zdjęcia</string>
+    <string name="media_form_add_videos">Dodaj filmy</string>
+    <string name="media_form_photo_limit">Zdjęcia %1$d/%2$d</string>
+    <string name="media_form_video_limit">Filmy %1$d/%2$d</string>
+    <string name="media_form_remove_photo">Usuń zdjęcie %1$d</string>
+    <string name="media_form_remove_video">Usuń film %1$d</string>
+    <string name="media_form_uploading">Wysyłanie %1$d%</string>
+    <string name="media_form_unreadable">Nie udało się odczytać części plików.</string>
+    <string name="media_form_too_large">Część plików jest za duża nawet po kompresji.</string>
+    <string name="media_form_over_limit">Za dużo plików. Usuń nadmiarowe, żeby zapisać.</string>
+    <!-- [/MediaForm] -->
+
     <!-- [ReportForm] -->
-    <string name="report_form_title_label">Tytuł (wymagany)</string>
-    <string name="report_form_description_label">Opis</string>
     <string name="report_form_description_placeholder">Co ćwiczyliście i jak poszło?</string>
     <string name="report_form_save">Zapisz raport</string>
     <string name="report_form_title_required">Podaj tytuł raportu</string>
-    <string name="report_form_session_expired">Sesja wygasła. Zaloguj się ponownie.</string>
-    <string name="report_form_add_photos">Dodaj zdjęcia</string>
-    <string name="report_form_add_videos">Dodaj filmy</string>
-    <string name="report_form_photo_limit">Zdjęcia %1$d/%2$d</string>
-    <string name="report_form_video_limit">Filmy %1$d/%2$d</string>
-    <string name="report_form_remove_photo">Usuń zdjęcie %1$d</string>
-    <string name="report_form_remove_video">Usuń film %1$d</string>
-    <string name="report_form_uploading">Wysyłanie %1$d%</string>
-    <string name="report_form_media_unreadable">Nie udało się odczytać części plików.</string>
-    <string name="report_form_media_too_large">Część plików jest za duża nawet po kompresji.</string>
-    <string name="report_form_media_over_limit">Raport może mieć najwyżej %1$d zdjęć i %2$d filmy. Usuń nadmiarowe pliki, żeby zapisać raport.</string>
     <!-- [/ReportForm] -->
 
     <!-- [ReportDetails] -->

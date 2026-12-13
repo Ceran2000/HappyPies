@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.add_edit_report
+package pl.ceranka.happypies.ui.media_form
 
 sealed interface SaveStatus {
     data object Idle : SaveStatus

@@ -1,8 +1,8 @@
-package pl.ceranka.happypies.ui.screen.add_edit_report
+package pl.ceranka.happypies.ui.media_form
 
 import androidx.compose.foundation.text.input.TextFieldState
 
-class ReportFormFields {
+class FormFields {
     val titleState = TextFieldState()
     val descriptionState = TextFieldState()
 

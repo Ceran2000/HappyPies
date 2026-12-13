@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.add_edit_report
+package pl.ceranka.happypies.ui.media_form
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import kotlin.test.Test
@@ -7,32 +7,32 @@ import kotlin.test.assertNull
 
 class ReportFormFieldsTest {
 
-    private val reportFormFields = ReportFormFields()
+    private val formFields = FormFields()
 
     private fun fill(title: String, description: String = "") {
-        reportFormFields.titleState.setTextAndPlaceCursorAtEnd(title)
-        reportFormFields.descriptionState.setTextAndPlaceCursorAtEnd(description)
+        formFields.titleState.setTextAndPlaceCursorAtEnd(title)
+        formFields.descriptionState.setTextAndPlaceCursorAtEnd(description)
     }
 
     @Test
     fun valuesAreTrimmed() {
         fill(title = "  Przywołanie ", description = " Trzy próby  ")
 
-        assertEquals("Przywołanie", reportFormFields.title)
-        assertEquals("Trzy próby", reportFormFields.description)
+        assertEquals("Przywołanie", formFields.title)
+        assertEquals("Trzy próby", formFields.description)
     }
 
     @Test
     fun blankTitleBecomesEmpty() {
         fill(title = "   ", description = "Trzy próby")
 
-        assertEquals("", reportFormFields.title)
+        assertEquals("", formFields.title)
     }
 
     @Test
     fun blankDescriptionBecomesNull() {
         fill(title = "Przywołanie", description = "   ")
 
-        assertNull(reportFormFields.description)
+        assertNull(formFields.description)
     }
 }

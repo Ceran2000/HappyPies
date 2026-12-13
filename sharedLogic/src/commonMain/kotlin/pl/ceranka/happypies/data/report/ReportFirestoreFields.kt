@@ -19,8 +19,4 @@ object ReportFirestoreFields {
     const val COMMENT_UPDATED_AT = "updatedAt"
 
     const val MEDIA = "media"
-    const val MEDIA_TYPE = "type"
-    const val MEDIA_STORAGE_PATH = "storagePath"
-    const val MEDIA_DOWNLOAD_URL = "downloadUrl"
-    const val MEDIA_SIZE_BYTES = "sizeBytes"
 }

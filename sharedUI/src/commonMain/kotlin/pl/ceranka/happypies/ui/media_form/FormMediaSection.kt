@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.add_edit_report
+package pl.ceranka.happypies.ui.media_form
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,20 +33,20 @@ import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.common_media_label
 import happypies.sharedui.generated.resources.common_photo_item
 import happypies.sharedui.generated.resources.common_video_item
-import happypies.sharedui.generated.resources.report_form_add_photos
-import happypies.sharedui.generated.resources.report_form_add_videos
-import happypies.sharedui.generated.resources.report_form_media_over_limit
-import happypies.sharedui.generated.resources.report_form_photo_limit
-import happypies.sharedui.generated.resources.report_form_remove_photo
-import happypies.sharedui.generated.resources.report_form_remove_video
-import happypies.sharedui.generated.resources.report_form_video_limit
+import happypies.sharedui.generated.resources.media_form_add_photos
+import happypies.sharedui.generated.resources.media_form_add_videos
+import happypies.sharedui.generated.resources.media_form_over_limit
+import happypies.sharedui.generated.resources.media_form_photo_limit
+import happypies.sharedui.generated.resources.media_form_remove_photo
+import happypies.sharedui.generated.resources.media_form_remove_video
+import happypies.sharedui.generated.resources.media_form_video_limit
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitMode
 import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.ui.common.MediaGrid
 import pl.ceranka.happypies.ui.common.MediaTileFrame
 import pl.ceranka.happypies.ui.common.PhotoTileContent
@@ -58,18 +58,19 @@ import pl.ceranka.happypies.ui.media.toPickedFile
 private val RemoveButtonBackground = Color.Black.copy(alpha = 0.5f)
 
 @Composable
-fun ReportMediaSection(
-    media: List<ReportMedia>,
+fun FormMediaSection(
+    media: List<FormMedia>,
+    limits: MediaLimits,
     showAddPhotosButton: Boolean,
     showAddVideosButton: Boolean,
-    photoPickerMaxItems: Int,
-    videoPickerMaxItems: Int,
+    photoPickerMaxItems: Int?,
+    videoPickerMaxItems: Int?,
     addButtonEnabled: Boolean,
     showRemoveButtons: Boolean,
     showLimitError: Boolean,
     errorMessage: StringResource?,
     onMediaPicked: (List<PickedFile>) -> Unit,
-    onRemoveClick: (ReportMedia) -> Unit
+    onRemoveClick: (FormMedia) -> Unit
 ) {
     val onFilesPicked: (List<PlatformFile>?) -> Unit = { files -> files?.let { onMediaPicked(it.map { file -> file.toPickedFile() }) } }
     val photoPicker = rememberFilePickerLauncher(type = FileKitType.Image, mode = FileKitMode.Multiple(maxItems = photoPickerMaxItems), onResult = onFilesPicked)
@@ -89,8 +90,7 @@ fun ReportMediaSection(
         Column {
             Text(stringResource(Res.string.common_media_label), fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                MediaLimit(media, MediaType.PHOTO)
-                MediaLimit(media, MediaType.VIDEO)
+                MediaType.entries.forEach { type -> MediaCounter(media, type, limits.countLimitOf(type)) }
             }
         }
 
@@ -99,7 +99,7 @@ fun ReportMediaSection(
                 is FormTile.Media -> MediaTile(
                     media = tile.media,
                     number = tile.number,
-                    showRemoveButton = showRemoveButtons && tile.media !is ReportMedia.Compressing,
+                    showRemoveButton = showRemoveButtons && tile.media !is FormMedia.Compressing,
                     onRemoveClick = { onRemoveClick(tile.media) },
                     modifier = modifier
                 )
@@ -114,7 +114,7 @@ fun ReportMediaSection(
 
         if (showLimitError) {
             Text(
-                text = stringResource(Res.string.report_form_media_over_limit, MediaType.PHOTO.maxReportCount(), MediaType.VIDEO.maxReportCount()),
+                text = stringResource(Res.string.media_form_over_limit),
                 color = MaterialTheme.colorScheme.error
             )
         }
@@ -125,33 +125,38 @@ fun ReportMediaSection(
 }
 
 @Composable
-private fun MediaLimit(media: List<ReportMedia>, type: MediaType) {
-    val label = when (type) {
-        MediaType.PHOTO -> Res.string.report_form_photo_limit
-        MediaType.VIDEO -> Res.string.report_form_video_limit
+private fun MediaCounter(media: List<FormMedia>, type: MediaType, limit: MediaCountLimit) {
+    when (limit) {
+        is MediaCountLimit.AtMost -> {
+            val label = when (type) {
+                MediaType.PHOTO -> Res.string.media_form_photo_limit
+                MediaType.VIDEO -> Res.string.media_form_video_limit
+            }
+            val exceeded = limit.isExceededBy(media.countOf(type))
+            Text(
+                text = stringResource(label, media.countOf(type), limit.maxCount),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = if (exceeded) FontWeight.Bold else null,
+                color = if (exceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        MediaCountLimit.Unlimited -> Unit
     }
-    val exceeded = media.exceedsLimitOf(type)
-    Text(
-        text = stringResource(label, media.countOf(type), type.maxReportCount()),
-        style = MaterialTheme.typography.bodySmall,
-        fontWeight = if (exceeded) FontWeight.Bold else null,
-        color = if (exceeded) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    )
 }
 
 private sealed interface FormTile {
-    data class Media(val media: ReportMedia, val number: Int) : FormTile
+    data class Media(val media: FormMedia, val number: Int) : FormTile
     data class AddButton(val type: MediaType) : FormTile
 }
 
-private fun formTiles(media: List<ReportMedia>, addButtonTypes: List<MediaType>): List<FormTile> =
+private fun formTiles(media: List<FormMedia>, addButtonTypes: List<MediaType>): List<FormTile> =
     media.mapIndexed { index, item -> FormTile.Media(item, media.numberOf(index)) } + addButtonTypes.map { FormTile.AddButton(it) }
 
-private fun List<ReportMedia>.numberOf(index: Int): Int = take(index).count { it.type == this[index].type } + 1
+private fun List<FormMedia>.numberOf(index: Int): Int = take(index).count { it.type == this[index].type } + 1
 
 @Composable
 private fun MediaTile(
-    media: ReportMedia,
+    media: FormMedia,
     number: Int,
     showRemoveButton: Boolean,
     onRemoveClick: () -> Unit,
@@ -160,9 +165,9 @@ private fun MediaTile(
     Box(modifier = modifier) {
         MediaTileFrame(Modifier.fillMaxSize()) {
             when (media) {
-                is ReportMedia.Compressing -> CompressingContent(media.percent)
-                is ReportMedia.Compressed -> FileContent(media.type, media.localFileUri, media.sizeBytes, number)
-                is ReportMedia.Uploaded -> FileContent(media.type, media.previewUri, media.item.sizeBytes, number)
+                is FormMedia.Compressing -> CompressingContent(media.percent)
+                is FormMedia.Compressed -> FileContent(media.type, media.localFileUri, media.sizeBytes, number)
+                is FormMedia.Uploaded -> FileContent(media.type, media.previewUri, media.item.sizeBytes, number)
             }
         }
         if (showRemoveButton) {
@@ -214,8 +219,8 @@ private fun MediaType.addIcon(): ImageVector = when (this) {
 }
 
 private fun MediaType.addLabel(): StringResource = when (this) {
-    MediaType.PHOTO -> Res.string.report_form_add_photos
-    MediaType.VIDEO -> Res.string.report_form_add_videos
+    MediaType.PHOTO -> Res.string.media_form_add_photos
+    MediaType.VIDEO -> Res.string.media_form_add_videos
 }
 
 @Composable
@@ -241,7 +246,7 @@ private fun CompressingContent(percent: Int) {
     Text(text = "$percent%", style = MaterialTheme.typography.labelMedium)
 }
 
-private fun ReportMedia.removeLabel(): StringResource = when (type) {
-    MediaType.PHOTO -> Res.string.report_form_remove_photo
-    MediaType.VIDEO -> Res.string.report_form_remove_video
+private fun FormMedia.removeLabel(): StringResource = when (type) {
+    MediaType.PHOTO -> Res.string.media_form_remove_photo
+    MediaType.VIDEO -> Res.string.media_form_remove_video
 }

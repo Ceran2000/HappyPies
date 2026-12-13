@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.add_edit_report
+package pl.ceranka.happypies.ui.media_form
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,11 +28,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.report_form_description_label
-import happypies.sharedui.generated.resources.report_form_description_placeholder
-import happypies.sharedui.generated.resources.report_form_save
-import happypies.sharedui.generated.resources.report_form_title_label
-import happypies.sharedui.generated.resources.report_form_uploading
+import happypies.sharedui.generated.resources.media_form_description_label
+import happypies.sharedui.generated.resources.media_form_title_label
+import happypies.sharedui.generated.resources.media_form_uploading
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
@@ -42,7 +40,7 @@ import pl.ceranka.happypies.ui.common.clearFocusOnTap
 import pl.ceranka.happypies.ui.common.filledFieldColors
 
 @Composable
-fun ReportFormLayout(
+fun MediaFormLayout(
     title: String,
     cancelButtonEnabled: Boolean,
     onCancel: () -> Unit,
@@ -73,9 +71,10 @@ fun ReportFormLayout(
 }
 
 @Composable
-fun ReportFields(
+fun TitleDescriptionFields(
     titleState: TextFieldState,
     descriptionState: TextFieldState,
+    descriptionPlaceholder: String,
     titleFieldErrorMessage: StringResource?,
     saveErrorMessage: StringResource?,
     enabled: Boolean
@@ -84,7 +83,7 @@ fun ReportFields(
 
     OutlinedTextField(
         state = titleState,
-        label = { Text(stringResource(Res.string.report_form_title_label), fontWeight = FontWeight.Bold) },
+        label = { Text(stringResource(Res.string.media_form_title_label), fontWeight = FontWeight.Bold) },
         labelPosition = TextFieldLabelPosition.Above(),
         isError = titleFieldErrorMessage != null,
         supportingText = titleFieldErrorMessage?.let { error -> { Text(stringResource(error)) } },
@@ -97,9 +96,9 @@ fun ReportFields(
 
     OutlinedTextField(
         state = descriptionState,
-        label = { Text(stringResource(Res.string.report_form_description_label), fontWeight = FontWeight.Bold) },
+        label = { Text(stringResource(Res.string.media_form_description_label), fontWeight = FontWeight.Bold) },
         labelPosition = TextFieldLabelPosition.Above(),
-        placeholder = { Text(stringResource(Res.string.report_form_description_placeholder)) },
+        placeholder = { Text(descriptionPlaceholder) },
         lineLimits = TextFieldLineLimits.MultiLine(minHeightInLines = 4),
         enabled = enabled,
         colors = colors,
@@ -112,7 +111,7 @@ fun ReportFields(
 }
 
 @Composable
-fun SaveReportBar(saveStatus: SaveStatus, enabled: Boolean, onSaveClick: () -> Unit) {
+fun SaveBar(text: String, saveStatus: SaveStatus, enabled: Boolean, onSaveClick: () -> Unit) {
     Box(
         modifier = Modifier
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
@@ -120,19 +119,19 @@ fun SaveReportBar(saveStatus: SaveStatus, enabled: Boolean, onSaveClick: () -> U
     ) {
         when (saveStatus) {
             is SaveStatus.Uploading -> ProgressButton(
-                text = stringResource(Res.string.report_form_uploading, saveStatus.totalPercent),
+                text = stringResource(Res.string.media_form_uploading, saveStatus.totalPercent),
                 isLoading = false,
                 enabled = false,
                 onClick = onSaveClick
             )
             SaveStatus.Saving -> ProgressButton(
-                text = stringResource(Res.string.report_form_save),
+                text = text,
                 isLoading = true,
                 enabled = false,
                 onClick = onSaveClick
             )
             SaveStatus.Idle, SaveStatus.Saved -> ProgressButton(
-                text = stringResource(Res.string.report_form_save),
+                text = text,
                 isLoading = false,
                 enabled = enabled,
                 onClick = onSaveClick

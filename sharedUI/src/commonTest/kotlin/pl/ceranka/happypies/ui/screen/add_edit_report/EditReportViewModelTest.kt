@@ -12,12 +12,12 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.ceranka.happypies.core.DataException
-import pl.ceranka.happypies.data.report.MediaItem
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.fakes.FakeMediaRepository
 import pl.ceranka.happypies.fakes.FakePhotoCompressor
-import pl.ceranka.happypies.fakes.FakeVideoCompressor
 import pl.ceranka.happypies.fakes.FakeReportRepository
+import pl.ceranka.happypies.fakes.FakeVideoCompressor
 import pl.ceranka.happypies.fakes.accountOf
 import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.report
@@ -26,6 +26,8 @@ import pl.ceranka.happypies.fakes.uploadedMedia
 import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.fakes.video
 import pl.ceranka.happypies.ui.media.PickedFile
+import pl.ceranka.happypies.ui.media_form.FormMedia
+import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -49,7 +51,7 @@ class EditReportViewModelTest {
 
     // The state is shared WhileSubscribed, so a test collects it like the screen does.
     private fun TestScope.createViewModel() =
-        EditReportViewModel(reports, media, accountOf(trainer), ReportMediaPreparer(FakePhotoCompressor(), FakeVideoCompressor()), existing.id).also { viewModel ->
+        EditReportViewModel(reports, media, accountOf(trainer), FormMediaPreparer(FakePhotoCompressor(), FakeVideoCompressor()), existing.id).also { viewModel ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         }
 
@@ -165,7 +167,7 @@ class EditReportViewModelTest {
 
     private val photo = MediaItem(MediaType.PHOTO, "clients/client-1/media/p1", "https://example.com/p1", 500_000)
 
-    private fun uploaded(item: MediaItem) = ReportMedia.Uploaded(item, previewUri = item.downloadUrl)
+    private fun uploaded(item: MediaItem) = FormMedia.Uploaded(item, previewUri = item.downloadUrl)
 
     private fun storeWithMedia() {
         reports.stored[existing.id] = existing.copy(media = listOf(photo, video))

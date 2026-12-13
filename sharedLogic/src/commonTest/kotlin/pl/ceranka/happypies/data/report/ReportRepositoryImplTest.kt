@@ -14,6 +14,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pl.ceranka.happypies.core.DataException
+import pl.ceranka.happypies.data.media.MediaFirestoreFields
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.user.UserRole
 import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.DocumentResult
@@ -56,10 +59,10 @@ class ReportRepositoryImplTest {
 
     private val video = MapValue(
         mapOf(
-            ReportFirestoreFields.MEDIA_TYPE to StringValue("VIDEO"),
-            ReportFirestoreFields.MEDIA_STORAGE_PATH to StringValue("clients/client-1/media/v1"),
-            ReportFirestoreFields.MEDIA_DOWNLOAD_URL to StringValue("https://example.com/v1"),
-            ReportFirestoreFields.MEDIA_SIZE_BYTES to LongValue(24_000_000)
+            MediaFirestoreFields.TYPE to StringValue("VIDEO"),
+            MediaFirestoreFields.STORAGE_PATH to StringValue("clients/client-1/media/v1"),
+            MediaFirestoreFields.DOWNLOAD_URL to StringValue("https://example.com/v1"),
+            MediaFirestoreFields.SIZE_BYTES to LongValue(24_000_000)
         )
     )
 
@@ -293,13 +296,13 @@ class ReportRepositoryImplTest {
         assertFailsWith<DataException.MalformedData> {
             readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(StringValue("video.mp4")))))
         }
-        val badType = MapValue(video.fields + (ReportFirestoreFields.MEDIA_TYPE to StringValue("AUDIO")))
+        val badType = MapValue(video.fields + (MediaFirestoreFields.TYPE to StringValue("AUDIO")))
         assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(badType)))) }
     }
 
     @Test
     fun mediaEntryWithoutDownloadUrlIsMalformed() = runTest {
-        val withoutUrl = MapValue(video.fields - ReportFirestoreFields.MEDIA_DOWNLOAD_URL)
+        val withoutUrl = MapValue(video.fields - MediaFirestoreFields.DOWNLOAD_URL)
         assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(withoutUrl)))) }
     }
 

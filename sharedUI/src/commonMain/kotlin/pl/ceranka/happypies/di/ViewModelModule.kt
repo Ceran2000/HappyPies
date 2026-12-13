@@ -4,14 +4,14 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import pl.ceranka.happypies.AppViewModel
+import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
 import pl.ceranka.happypies.ui.screen.accept_invitation.AcceptInvitationViewModel
 import pl.ceranka.happypies.ui.screen.add_edit_report.AddReportViewModel
 import pl.ceranka.happypies.ui.screen.add_edit_report.EditReportViewModel
-import pl.ceranka.happypies.ui.screen.add_edit_report.ReportMediaPreparer
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsViewModel
+import pl.ceranka.happypies.ui.screen.client_home.ClientHomeViewModel
 import pl.ceranka.happypies.ui.screen.client_list.ClientListViewModel
 import pl.ceranka.happypies.ui.screen.forgot_password.ForgotPasswordViewModel
-import pl.ceranka.happypies.ui.screen.client_home.ClientHomeViewModel
 import pl.ceranka.happypies.ui.screen.invitation_code.InvitationCodeViewModel
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientViewModel
 import pl.ceranka.happypies.ui.screen.login.LoginViewModel
@@ -19,7 +19,7 @@ import pl.ceranka.happypies.ui.screen.report_details.ReportDetailsViewModel
 import pl.ceranka.happypies.ui.screen.reset_password.ResetPasswordViewModel
 
 val viewModelModule = module {
-    factory { ReportMediaPreparer(get(), get()) }
+    factory { FormMediaPreparer(get(), get()) }
 
     viewModelOf(::AppViewModel)
     viewModelOf(::LoginViewModel)

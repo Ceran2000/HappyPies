@@ -6,7 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.report_form_session_expired
+import happypies.sharedui.generated.resources.media_form_session_expired
 import happypies.sharedui.generated.resources.report_form_title_required
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,34 +22,49 @@ import pl.ceranka.happypies.data.report.Report
 import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.ui.common.toUserMessage
 import pl.ceranka.happypies.ui.media.PickedFile
+import pl.ceranka.happypies.ui.media_form.FormFields
+import pl.ceranka.happypies.ui.media_form.FormMedia
+import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.media_form.MediaLimits
+import pl.ceranka.happypies.ui.media_form.PreparedMedia
+import pl.ceranka.happypies.ui.media_form.SaveStatus
+import pl.ceranka.happypies.ui.media_form.distinctFrom
+import pl.ceranka.happypies.ui.media_form.pickErrorMessage
+import pl.ceranka.happypies.ui.media_form.saveStartStatus
+import pl.ceranka.happypies.ui.media_form.toFormMedia
+import pl.ceranka.happypies.ui.media_form.uploadCompressed
+import pl.ceranka.happypies.ui.media_form.uploadedItems
+import pl.ceranka.happypies.ui.media_form.withCompressionProgress
+import pl.ceranka.happypies.ui.media_form.withPreparationResult
+import pl.ceranka.happypies.ui.media_form.withUploaded
 
 class EditReportViewModel(
     private val reportRepository: ReportRepository,
     private val mediaRepository: MediaRepository,
     private val accountRepository: AccountRepository,
-    private val mediaPreparer: ReportMediaPreparer,
+    private val mediaPreparer: FormMediaPreparer,
     private val reportId: String
 ) : ViewModel() {
 
     private val log = Logger.withTag("EditReport")
-    private val mediaUploader by lazy { ReportMediaUploader(mediaRepository) }
 
-    private val reportFormFields = ReportFormFields()
-    val titleState: TextFieldState get() = reportFormFields.titleState
-    val descriptionState: TextFieldState get() = reportFormFields.descriptionState
+    private val formFields = FormFields()
+    val titleState: TextFieldState get() = formFields.titleState
+    val descriptionState: TextFieldState get() = formFields.descriptionState
 
     private val _uiState = MutableStateFlow<EditReportUiState>(EditReportUiState.Loading)
     val uiState: StateFlow<EditReportUiState> = _uiState.asStateFlow()
 
     fun onMediaPicked(files: List<PickedFile>) {
         val newFiles = files.distinctFrom(uiState.value.editingOrNull?.media.orEmpty())
-        val compressing = newFiles.mapNotNull { ReportMedia.Compressing.fromPickedFileOrNull(it) }
+        val compressing = newFiles.mapNotNull { FormMedia.Compressing.fromPickedFileOrNull(it) }
         val rejected = List(newFiles.size - compressing.size) { PreparedMedia.Unreadable }
 
         updateEditing { it.copy(media = it.media + compressing, mediaErrorMessage = null) }
         viewModelScope.launch {
             val prepared = mediaPreparer.prepare(
                 media = compressing,
+                limits = MediaLimits.REPORT,
                 onProgress = { file, percent ->
                     updateEditing {
                         it.copy(media = it.media.withCompressionProgress(file.sourceUri, percent))
@@ -65,14 +80,14 @@ class EditReportViewModel(
         }
     }
 
-    fun onRemoveMediaClick(media: ReportMedia) {
+    fun onRemoveMediaClick(media: FormMedia) {
         updateEditing { it.copy(media = it.media - media, mediaErrorMessage = null) }
     }
 
     fun onSaveClick() {
         val state = uiState.value.editingOrNull ?: return
         clearErrors()
-        if (reportFormFields.title.isEmpty()) return showTitleRequiredError()
+        if (formFields.title.isEmpty()) return showTitleRequiredError()
         val viewer = accountRepository.state.value.accountOrNull ?: return showSessionExpiredError()
 
         if (!fieldsDifferFrom(state.report, state.media)) {
@@ -88,7 +103,7 @@ class EditReportViewModel(
                 uploadPickedMedia(report.clientId)
                 updateEditing { it.copy(saveStatus = SaveStatus.Saving) }
                 val media = uiState.value.editingOrNull?.media.orEmpty().uploadedItems()
-                reportRepository.updateReport(reportId, reportFormFields.title, reportFormFields.description, media, editorId = viewer.uid)
+                reportRepository.updateReport(reportId, formFields.title, formFields.description, media, editorId = viewer.uid)
                 updateEditing { it.copy(saveStatus = SaveStatus.Saved) }
             } catch (e: CancellationException) {
                 throw e
@@ -102,9 +117,9 @@ class EditReportViewModel(
 
     //tu
     private suspend fun uploadPickedMedia(clientId: String) {
-        mediaUploader.uploadCompressed(
-            clientId = clientId,
+        uploadCompressed(
             media = uiState.value.editingOrNull?.media.orEmpty(),
+            upload = { file, onProgress -> mediaRepository.uploadReportMedia(clientId, file.type, file.localFileUri, file.sizeBytes, onProgress) },
             onProgress = { totalPercent ->
                 updateEditing { it.copy(saveStatus = SaveStatus.Uploading(totalPercent)) }
             },
@@ -130,7 +145,7 @@ class EditReportViewModel(
                         saveStatus = SaveStatus.Idle,
                         titleFieldErrorMessage = null,
                         saveErrorMessage = null,
-                        media = report.media.toReportMedia(),
+                        media = report.media.toFormMedia(),
                         mediaErrorMessage = null
                     )
                 }
@@ -144,14 +159,14 @@ class EditReportViewModel(
     }
 
     private fun fillFields(report: Report) {
-        reportFormFields.titleState.setTextAndPlaceCursorAtEnd(report.title)
-        reportFormFields.descriptionState.setTextAndPlaceCursorAtEnd(report.description.orEmpty())
+        formFields.titleState.setTextAndPlaceCursorAtEnd(report.title)
+        formFields.descriptionState.setTextAndPlaceCursorAtEnd(report.description.orEmpty())
     }
 
-    private fun fieldsDifferFrom(report: Report, media: List<ReportMedia>): Boolean =
-        reportFormFields.title != report.title ||
-            reportFormFields.description != report.description ||
-            media != report.media.toReportMedia()
+    private fun fieldsDifferFrom(report: Report, media: List<FormMedia>): Boolean =
+        formFields.title != report.title ||
+            formFields.description != report.description ||
+            media != report.media.toFormMedia()
 
     private fun clearErrors() {
         updateEditing { it.copy(titleFieldErrorMessage = null, saveErrorMessage = null, mediaErrorMessage = null) }
@@ -162,7 +177,7 @@ class EditReportViewModel(
     }
 
     private fun showSessionExpiredError() {
-        updateEditing { it.copy(saveErrorMessage = Res.string.report_form_session_expired) }
+        updateEditing { it.copy(saveErrorMessage = Res.string.media_form_session_expired) }
     }
 
     private fun updateEditing(transform: (EditReportUiState.Editing) -> EditReportUiState.Editing) {
