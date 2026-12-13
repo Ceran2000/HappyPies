@@ -29,23 +29,15 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import pl.ceranka.happypies.data.account.AccountState
 import pl.ceranka.happypies.navigation.Route
+import pl.ceranka.happypies.navigation.entries.clientEntries
+import pl.ceranka.happypies.navigation.entries.reportEntries
+import pl.ceranka.happypies.navigation.entries.signedOutEntries
+import pl.ceranka.happypies.navigation.entries.trainerEntries
 import pl.ceranka.happypies.navigation.requiredBackStack
 import pl.ceranka.happypies.navigation.routeSavedStateConfiguration
 import pl.ceranka.happypies.ui.common.AccountUnavailableScreen
 import pl.ceranka.happypies.ui.common.EventEffect
 import pl.ceranka.happypies.ui.common.toUserMessage
-import pl.ceranka.happypies.ui.screen.accept_invitation.AcceptInvitationScreen
-import pl.ceranka.happypies.ui.screen.add_edit_report.AddReportScreen
-import pl.ceranka.happypies.ui.screen.add_edit_report.EditReportScreen
-import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsScreen
-import pl.ceranka.happypies.ui.screen.client_home.ClientHomeScreen
-import pl.ceranka.happypies.ui.screen.client_list.ClientListScreen
-import pl.ceranka.happypies.ui.screen.forgot_password.ForgotPasswordScreen
-import pl.ceranka.happypies.ui.screen.invitation_code.InvitationCodeScreen
-import pl.ceranka.happypies.ui.screen.invite_client.InviteClientScreen
-import pl.ceranka.happypies.ui.screen.login.LoginScreen
-import pl.ceranka.happypies.ui.screen.report_details.ReportDetailsScreen
-import pl.ceranka.happypies.ui.screen.reset_password.ResetPasswordScreen
 import pl.ceranka.happypies.ui.theme.HappyPiesTheme
 
 @Composable
@@ -103,15 +95,6 @@ private fun AppNavDisplay(
     backStack: NavBackStack<NavKey>,
     onLogout: () -> Unit
 ) {
-    val onNavigateBack: () -> Unit = {
-        backStack.removeLastOrNull()
-    }
-
-    val onNavigateBackToLogin: () -> Unit = {
-        backStack.clear()
-        backStack.add(Route.Login)
-    }
-
     NavDisplay(
         backStack = backStack,
         entryDecorators = listOf(
@@ -124,91 +107,10 @@ private fun AppNavDisplay(
         popTransitionSpec = { popTransition() },
         predictivePopTransitionSpec = { popTransition() },
         entryProvider = entryProvider {
-            entry<Route.Login> {
-                LoginScreen(
-                    onForgotPasswordClick = { email -> backStack.add(Route.ForgotPassword(email)) },
-                    onHaveInvitationClick = { backStack.add(Route.InvitationCode) }
-                )
-            }
-            entry<Route.ForgotPassword> { route ->
-                ForgotPasswordScreen(
-                    email = route.email,
-                    onBack = onNavigateBack,
-                    onBackToLogin = onNavigateBackToLogin
-                )
-            }
-            entry<Route.ResetPassword> { route ->
-                ResetPasswordScreen(
-                    code = route.code,
-                    onBack = onNavigateBack
-                )
-            }
-            entry<Route.InvitationCode> {
-                InvitationCodeScreen(
-                    onFound = { code -> backStack.add(Route.AcceptInvitation(code)) },
-                    onBack = onNavigateBack
-                )
-            }
-            entry<Route.AcceptInvitation> { route ->
-                AcceptInvitationScreen(
-                    code = route.code,
-                    onBack = onNavigateBack,
-                    onBackToLogin = onNavigateBackToLogin
-                )
-            }
-            entry<Route.ClientList> {
-                ClientListScreen(
-                    onClientClick = { clientId -> backStack.add(Route.ClientDetail(clientId)) },
-                    onInviteClick = { backStack.add(Route.InviteClient) },
-                    onLogout = onLogout
-                )
-            }
-            entry<Route.InviteClient> {
-                InviteClientScreen(
-                    onSent = onNavigateBack,
-                    onBack = onNavigateBack
-                )
-            }
-            entry<Route.ClientDetail> { route ->
-                ClientDetailsScreen(
-                    clientId = route.clientId,
-                    onBack = onNavigateBack,
-                    onAddReport = { backStack.add(Route.AddReport(route.clientId)) },
-                    onReportClick = { reportId -> backStack.add(Route.ReportDetail(route.clientId, reportId)) },
-                    onClientDeleted = onNavigateBack
-                )
-            }
-            entry<Route.ReportDetail> { route ->
-                ReportDetailsScreen(
-                    clientId = route.clientId,
-                    reportId = route.reportId,
-                    onBack = onNavigateBack,
-                    onEditReport = { backStack.add(Route.EditReport(route.reportId)) },
-                    onDeleted = onNavigateBack
-                )
-            }
-            entry<Route.AddReport> { route ->
-                AddReportScreen(
-                    clientId = route.clientId,
-                    onSaved = onNavigateBack,
-                    onCancel = onNavigateBack
-                )
-            }
-            entry<Route.EditReport> { route ->
-                EditReportScreen(
-                    reportId = route.reportId,
-                    onSaved = onNavigateBack,
-                    onCancel = onNavigateBack
-                )
-            }
-            entry<Route.ClientHome> { route ->
-                ClientHomeScreen(
-                    clientId = route.clientId,
-                    onAddReport = { backStack.add(Route.AddReport(route.clientId)) },
-                    onReportClick = { reportId -> backStack.add(Route.ReportDetail(route.clientId, reportId)) },
-                    onLogout = onLogout
-                )
-            }
+            signedOutEntries(backStack)
+            trainerEntries(backStack, onLogout)
+            clientEntries(backStack, onLogout)
+            reportEntries(backStack)
         }
     )
 }
