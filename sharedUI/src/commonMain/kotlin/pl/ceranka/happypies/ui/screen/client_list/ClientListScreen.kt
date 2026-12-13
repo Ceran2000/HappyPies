@@ -29,7 +29,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -79,6 +78,7 @@ import pl.ceranka.happypies.ui.common.CenteredProgress
 import pl.ceranka.happypies.ui.common.ErrorWithRetry
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.InitialsAvatar
+import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.common.dashedBorder
 import pl.ceranka.happypies.ui.common.initialsOf
 
@@ -141,7 +141,7 @@ private fun ClientListContent(
         }
     }
 
-    Scaffold(
+    SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
                 title = {},

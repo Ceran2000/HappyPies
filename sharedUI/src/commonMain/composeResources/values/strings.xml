@@ -193,6 +193,18 @@
     <string name="report_details_delete_comment_message">Komentarz zniknie u trenera i u klienta. Tego nie można cofnąć.</string>
     <!-- [/ReportDetails] -->
 
+    <!-- [MainNavigation] -->
+    <string name="main_navigation_clients">Klienci</string>
+    <string name="main_navigation_reports">Raporty</string>
+    <string name="main_navigation_materials">Materiały</string>
+    <!-- [/MainNavigation] -->
+
+    <!-- [Materials] -->
+    <string name="materials_title">Materiały</string>
+    <string name="materials_trainer_subtitle">Filmy i zdjęcia dla wybranych klientów</string>
+    <string name="materials_client_subtitle">Udostępnione przez trenera</string>
+    <!-- [/Materials] -->
+
     <!-- [Paging] -->
     <string name="paging_offline_stale">Brak połączenia z internetem. Lista może być nieaktualna.</string>
     <!-- [/Paging] -->

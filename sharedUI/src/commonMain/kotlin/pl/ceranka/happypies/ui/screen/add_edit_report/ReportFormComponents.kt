@@ -20,7 +20,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.ProgressButton
+import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.common.clearFocusOnTap
 import pl.ceranka.happypies.ui.common.filledFieldColors
 
@@ -49,7 +49,7 @@ fun ReportFormLayout(
     bottomBar: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Scaffold(
+    SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
                 title = { Text(title) },

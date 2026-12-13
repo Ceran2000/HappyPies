@@ -36,7 +36,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -86,6 +85,7 @@ import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.MediaGrid
 import pl.ceranka.happypies.ui.common.MediaTileFrame
 import pl.ceranka.happypies.ui.common.PhotoTileContent
+import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.common.VideoTileContent
 import pl.ceranka.happypies.ui.common.clearFocusOnTap
 import pl.ceranka.happypies.ui.common.dashedBorder
@@ -149,7 +149,7 @@ private fun ReportDetailsContent(
     var openedPhotoIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     val report = uiState.report
 
-    Scaffold(
+    SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
                 title = {},

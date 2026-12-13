@@ -23,7 +23,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -70,6 +69,7 @@ import pl.ceranka.happypies.ui.common.EmptyReportsCard
 import pl.ceranka.happypies.ui.common.ErrorWithRetry
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.ReportListItem
+import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.common.reportItems
 import pl.ceranka.happypies.ui.paging.PagingLazyColumn
 
@@ -237,7 +237,7 @@ private fun ClientDetailsLayout(
     onAddReport: () -> Unit,
     content: LazyListScope.() -> Unit
 ) {
-    Scaffold(
+    SignedInScreenScaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             HappyPiesAppBar(

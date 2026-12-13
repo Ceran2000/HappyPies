@@ -7,6 +7,7 @@ import pl.ceranka.happypies.navigation.Route
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsScreen
 import pl.ceranka.happypies.ui.screen.client_list.ClientListScreen
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientScreen
+import pl.ceranka.happypies.ui.screen.trainer_materials.TrainerMaterialsScreen
 
 fun EntryProviderScope<NavKey>.trainerEntries(
     backStack: NavBackStack<NavKey>,
@@ -35,5 +36,8 @@ fun EntryProviderScope<NavKey>.trainerEntries(
             onReportClick = { reportId -> backStack.add(Route.ReportDetail(route.clientId, reportId)) },
             onClientDeleted = onNavigateBack
         )
+    }
+    entry<Route.TrainerMaterials> {
+        TrainerMaterialsScreen()
     }
 }
