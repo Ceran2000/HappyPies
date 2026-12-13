@@ -16,7 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.client_material_details_added
-import happypies.sharedui.generated.resources.material_details_title
+import happypies.sharedui.generated.resources.material_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -51,7 +51,7 @@ private fun ClientMaterialDetailsContent(
     SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
-                title = { Text(stringResource(Res.string.material_details_title)) },
+                title = { Text(stringResource(Res.string.material_title)) },
                 onBackClick = onBack
             )
         }

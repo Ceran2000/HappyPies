@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.material_details
+package pl.ceranka.happypies.ui.screen.trainer_material_details
 
 enum class DeleteMaterialDialogUiState(
     val deleteButtonEnabled: Boolean,

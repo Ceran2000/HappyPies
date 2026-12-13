@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.material_details
+package pl.ceranka.happypies.ui.screen.trainer_material_details
 
 import pl.ceranka.happypies.data.material.Material
 import kotlin.test.Test
@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class MaterialDetailsUiStateTest {
+class TrainerMaterialDetailsUiStateTest {
 
     private fun material(clientIds: List<String>) = Material(
         id = "m1",
@@ -21,9 +21,9 @@ class MaterialDetailsUiStateTest {
 
     @Test
     fun accessLabelFollowsTheClientCount() {
-        assertTrue(MaterialDetailsUiState.ShowContent.from(material(emptyList())).showNoAccessLabel)
+        assertTrue(TrainerMaterialDetailsUiState.ShowContent.from(material(emptyList())).showNoAccessLabel)
 
-        val shared = MaterialDetailsUiState.ShowContent.from(material(clientIds = listOf("c1", "c2")))
+        val shared = TrainerMaterialDetailsUiState.ShowContent.from(material(clientIds = listOf("c1", "c2")))
         assertFalse(shared.showNoAccessLabel)
         assertEquals(2, shared.clientCount)
     }

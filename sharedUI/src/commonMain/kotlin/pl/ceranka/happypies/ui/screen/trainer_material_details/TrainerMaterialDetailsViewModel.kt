@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.material_details
+package pl.ceranka.happypies.ui.screen.trainer_material_details
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,30 +29,30 @@ import pl.ceranka.happypies.data.material.MaterialRepository
 import pl.ceranka.happypies.ui.util.toUserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class MaterialDetailsViewModel(
+class TrainerMaterialDetailsViewModel(
     private val materialRepository: MaterialRepository,
     private val materialId: String
 ) : ViewModel() {
 
-    private val log = Logger.withTag("MaterialDetails")
+    private val log = Logger.withTag("TrainerMaterialDetails")
 
     private val retries = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val updates = materialRepository.materialUpdates.filter { it == materialId }.map { }
 
-    val uiState: StateFlow<MaterialDetailsUiState> = merge(retries, updates)
+    val uiState: StateFlow<TrainerMaterialDetailsUiState> = merge(retries, updates)
         .onStart { emit(Unit) }
         .flatMapLatest { load() }
-        .stateIn(viewModelScope, SharingStarted.Lazily, MaterialDetailsUiState.Loading)
+        .stateIn(viewModelScope, SharingStarted.Lazily, TrainerMaterialDetailsUiState.Loading)
 
-    private fun load(): Flow<MaterialDetailsUiState> =
-        flow<MaterialDetailsUiState> {
-            emit(MaterialDetailsUiState.ShowContent.from(materialRepository.getMaterial(materialId)))
+    private fun load(): Flow<TrainerMaterialDetailsUiState> =
+        flow<TrainerMaterialDetailsUiState> {
+            emit(TrainerMaterialDetailsUiState.ShowContent.from(materialRepository.getMaterial(materialId)))
         }
-            .onStart { emit(MaterialDetailsUiState.Loading) }
+            .onStart { emit(TrainerMaterialDetailsUiState.Loading) }
             .catch { e ->
                 log.e(e) { "Loading material $materialId failed" }
-                emit(MaterialDetailsUiState.Error(e.toUserMessage()))
+                emit(TrainerMaterialDetailsUiState.Error(e.toUserMessage()))
             }
 
     private val _deleteDialogState = MutableStateFlow(DeleteMaterialDialogUiState.IDLE)

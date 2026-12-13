@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.material_details
+package pl.ceranka.happypies.ui.screen.trainer_material_details
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,12 +37,12 @@ import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.client_access_open
 import happypies.sharedui.generated.resources.common_cancel
 import happypies.sharedui.generated.resources.common_delete
-import happypies.sharedui.generated.resources.material_details_access
-import happypies.sharedui.generated.resources.material_details_delete
-import happypies.sharedui.generated.resources.material_details_delete_message
-import happypies.sharedui.generated.resources.material_details_delete_title
-import happypies.sharedui.generated.resources.material_details_edit
-import happypies.sharedui.generated.resources.material_details_title
+import happypies.sharedui.generated.resources.trainer_material_details_access
+import happypies.sharedui.generated.resources.trainer_material_details_delete
+import happypies.sharedui.generated.resources.trainer_material_details_delete_message
+import happypies.sharedui.generated.resources.trainer_material_details_delete_title
+import happypies.sharedui.generated.resources.trainer_material_details_edit
+import happypies.sharedui.generated.resources.material_title
 import happypies.sharedui.generated.resources.materials_client_count
 import happypies.sharedui.generated.resources.materials_no_access
 import org.jetbrains.compose.resources.pluralStringResource
@@ -60,14 +60,14 @@ import pl.ceranka.happypies.ui.util.EventEffect
 import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
-fun MaterialDetailsScreen(
+fun TrainerMaterialDetailsScreen(
     materialId: String,
     onBack: () -> Unit,
     onEditClick: () -> Unit,
     onAccessClick: () -> Unit,
     onDeleted: () -> Unit
 ) {
-    val viewModel = koinViewModel<MaterialDetailsViewModel> { parametersOf(materialId) }
+    val viewModel = koinViewModel<TrainerMaterialDetailsViewModel> { parametersOf(materialId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val deleteDialogState by viewModel.deleteDialogState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -76,7 +76,7 @@ fun MaterialDetailsScreen(
     SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
     EventEffect(viewModel.materialDeleted) { onDeleted() }
 
-    MaterialDetailsContent(
+    TrainerMaterialDetailsContent(
         uiState = uiState,
         deleteDialogState = deleteDialogState,
         snackbarHostState = snackbarHostState,
@@ -92,8 +92,8 @@ fun MaterialDetailsScreen(
 }
 
 @Composable
-private fun MaterialDetailsContent(
-    uiState: MaterialDetailsUiState,
+private fun TrainerMaterialDetailsContent(
+    uiState: TrainerMaterialDetailsUiState,
     deleteDialogState: DeleteMaterialDialogUiState,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
@@ -108,15 +108,15 @@ private fun MaterialDetailsContent(
     SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
-                title = { Text(stringResource(Res.string.material_details_title)) },
+                title = { Text(stringResource(Res.string.material_title)) },
                 onBackClick = onBack,
                 actions = {
-                    if (uiState is MaterialDetailsUiState.ShowContent) {
+                    if (uiState is TrainerMaterialDetailsUiState.ShowContent) {
                         IconButton(onClick = onEditClick) {
-                            Icon(Icons.Rounded.Edit, contentDescription = stringResource(Res.string.material_details_edit))
+                            Icon(Icons.Rounded.Edit, contentDescription = stringResource(Res.string.trainer_material_details_edit))
                         }
                         IconButton(onClick = onDeleteClick, enabled = deleteDialogState.deleteButtonEnabled) {
-                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.material_details_delete))
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.trainer_material_details_delete))
                         }
                     }
                 }
@@ -126,9 +126,9 @@ private fun MaterialDetailsContent(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when (uiState) {
-                MaterialDetailsUiState.Loading -> CenteredProgress()
-                is MaterialDetailsUiState.Error -> ErrorWithRetry(stringResource(uiState.message), onRetryClick)
-                is MaterialDetailsUiState.ShowContent -> MaterialContent(uiState, onVideoClick, onAccessClick)
+                TrainerMaterialDetailsUiState.Loading -> CenteredProgress()
+                is TrainerMaterialDetailsUiState.Error -> ErrorWithRetry(stringResource(uiState.message), onRetryClick)
+                is TrainerMaterialDetailsUiState.ShowContent -> MaterialContent(uiState, onVideoClick, onAccessClick)
             }
         }
     }
@@ -145,7 +145,7 @@ private fun MaterialDetailsContent(
 }
 
 @Composable
-private fun MaterialContent(material: MaterialDetailsUiState.ShowContent, onVideoClick: (url: String) -> Unit, onAccessClick: () -> Unit) {
+private fun MaterialContent(material: TrainerMaterialDetailsUiState.ShowContent, onVideoClick: (url: String) -> Unit, onAccessClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -172,7 +172,7 @@ private fun AccessCard(clientCount: Int, showNoAccessLabel: Boolean, onClick: ()
         ) {
             Icon(Icons.Rounded.Group, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
             Column(modifier = Modifier.weight(1f)) {
-                SectionLabel(Res.string.material_details_access)
+                SectionLabel(Res.string.trainer_material_details_access)
                 if (showNoAccessLabel) {
                     Text(text = stringResource(Res.string.materials_no_access), style = MaterialTheme.typography.bodyLarge)
                 } else {
@@ -202,8 +202,8 @@ private fun DeleteMaterialDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible),
-        title = { Text(stringResource(Res.string.material_details_delete_title)) },
-        text = { Text(stringResource(Res.string.material_details_delete_message)) },
+        title = { Text(stringResource(Res.string.trainer_material_details_delete_title)) },
+        text = { Text(stringResource(Res.string.trainer_material_details_delete_message)) },
         confirmButton = {
             TextButton(onClick = onConfirmClick, enabled = buttonsEnabled) {
                 if (showProgress) {

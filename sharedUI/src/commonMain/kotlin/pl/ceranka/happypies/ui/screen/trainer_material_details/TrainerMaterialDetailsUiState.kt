@@ -1,21 +1,21 @@
-package pl.ceranka.happypies.ui.screen.material_details
+package pl.ceranka.happypies.ui.screen.trainer_material_details
 
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.material.Material
 import pl.ceranka.happypies.ui.feature.material.MaterialMedia
 
-sealed interface MaterialDetailsUiState {
+sealed interface TrainerMaterialDetailsUiState {
 
-    data object Loading : MaterialDetailsUiState
+    data object Loading : TrainerMaterialDetailsUiState
 
-    data class Error(val message: StringResource) : MaterialDetailsUiState
+    data class Error(val message: StringResource) : TrainerMaterialDetailsUiState
 
     data class ShowContent(
         val title: String,
         val description: String?,
         val media: MaterialMedia,
         val clientCount: Int
-    ) : MaterialDetailsUiState {
+    ) : TrainerMaterialDetailsUiState {
         val showNoAccessLabel: Boolean get() = clientCount == 0
 
         companion object {

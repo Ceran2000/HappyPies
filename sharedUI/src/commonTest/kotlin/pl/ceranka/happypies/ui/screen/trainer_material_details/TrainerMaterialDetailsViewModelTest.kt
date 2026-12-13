@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.material_details
+package pl.ceranka.happypies.ui.screen.trainer_material_details
 
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.error_not_found
@@ -25,7 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class MaterialDetailsViewModelTest {
+class TrainerMaterialDetailsViewModelTest {
 
     private val materials = FakeMaterialRepository()
 
@@ -46,7 +46,7 @@ class MaterialDetailsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun TestScope.createViewModel() = MaterialDetailsViewModel(materials, "m1").also {
+    private fun TestScope.createViewModel() = TrainerMaterialDetailsViewModel(materials, "m1").also {
         it.uiState.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
     }
 
@@ -56,7 +56,7 @@ class MaterialDetailsViewModelTest {
 
         val viewModel = createViewModel()
 
-        assertEquals(MaterialDetailsUiState.ShowContent.from(material), viewModel.uiState.value)
+        assertEquals(TrainerMaterialDetailsUiState.ShowContent.from(material), viewModel.uiState.value)
         assertEquals(listOf("m1"), materials.loadedIds)
     }
 
@@ -65,20 +65,20 @@ class MaterialDetailsViewModelTest {
         materials.getError = DataException.Unavailable("offline")
         val viewModel = createViewModel()
 
-        assertEquals(MaterialDetailsUiState.Error(Res.string.error_unavailable), viewModel.uiState.value)
+        assertEquals(TrainerMaterialDetailsUiState.Error(Res.string.error_unavailable), viewModel.uiState.value)
 
         materials.getError = null
         materials.stored["m1"] = material
         viewModel.onRetryClick()
 
-        assertEquals(MaterialDetailsUiState.ShowContent.from(material), viewModel.uiState.value)
+        assertEquals(TrainerMaterialDetailsUiState.ShowContent.from(material), viewModel.uiState.value)
     }
 
     @Test
     fun missingMaterialShowsNotFound() = runTest {
         val viewModel = createViewModel()
 
-        assertEquals(MaterialDetailsUiState.Error(Res.string.error_not_found), viewModel.uiState.value)
+        assertEquals(TrainerMaterialDetailsUiState.Error(Res.string.error_not_found), viewModel.uiState.value)
     }
 
     @Test
@@ -137,7 +137,7 @@ class MaterialDetailsViewModelTest {
         materials.stored["m1"] = edited
         materials.updateMaterial("m1", edited.title, edited.description, edited.media)
 
-        assertEquals(MaterialDetailsUiState.ShowContent.from(edited), viewModel.uiState.value)
+        assertEquals(TrainerMaterialDetailsUiState.ShowContent.from(edited), viewModel.uiState.value)
         assertEquals(listOf("m1", "m1"), materials.loadedIds)
     }
 

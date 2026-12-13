@@ -75,7 +75,7 @@ sealed interface Route : NavKey {
     }
 
     @Serializable
-    data class MaterialDetail(val materialId: String) : SignedIn {
+    data class TrainerMaterialDetail(val materialId: String) : SignedIn {
         override val showNavigationBar: Boolean get() = true
     }
 

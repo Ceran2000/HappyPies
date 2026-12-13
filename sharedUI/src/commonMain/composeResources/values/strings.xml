@@ -234,18 +234,21 @@
     </plurals>
     <!-- [/Materials] -->
 
-    <!-- [MaterialDetails] -->
-    <string name="material_details_title">Materiał</string>
-    <string name="material_details_videos">Filmy</string>
-    <string name="material_details_photos">Zdjęcia</string>
-    <string name="material_details_access">Dostęp</string>
-    <string name="material_details_play_video">Odtwórz film</string>
-    <string name="material_details_open_photo">Otwórz zdjęcie</string>
-    <string name="material_details_edit">Edytuj materiał</string>
-    <string name="material_details_delete">Usuń materiał</string>
-    <string name="material_details_delete_title">Usunąć materiał?</string>
-    <string name="material_details_delete_message">Materiał zniknie razem z filmami i zdjęciami, także u klientów z dostępem. Tego nie można cofnąć.</string>
-    <!-- [/MaterialDetails] -->
+    <!-- [Material] -->
+    <string name="material_title">Materiał</string>
+    <string name="material_videos">Filmy</string>
+    <string name="material_photos">Zdjęcia</string>
+    <string name="material_play_video">Odtwórz film</string>
+    <string name="material_open_photo">Otwórz zdjęcie</string>
+    <!-- [/Material] -->
+
+    <!-- [TrainerMaterialDetails] -->
+    <string name="trainer_material_details_access">Dostęp</string>
+    <string name="trainer_material_details_edit">Edytuj materiał</string>
+    <string name="trainer_material_details_delete">Usuń materiał</string>
+    <string name="trainer_material_details_delete_title">Usunąć materiał?</string>
+    <string name="trainer_material_details_delete_message">Materiał zniknie razem z filmami i zdjęciami, także u klientów z dostępem. Tego nie można cofnąć.</string>
+    <!-- [/TrainerMaterialDetails] -->
 
     <!-- [ClientMaterialDetails] -->
     <string name="client_material_details_added">Dodano %1$s</string>

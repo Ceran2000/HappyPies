@@ -40,9 +40,9 @@ import pl.ceranka.happypies.ui.screen.forgot_password.ForgotPasswordViewModel
 import pl.ceranka.happypies.ui.screen.invitation_code.InvitationCodeViewModel
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientViewModel
 import pl.ceranka.happypies.ui.screen.login.LoginViewModel
-import pl.ceranka.happypies.ui.screen.material_details.MaterialDetailsViewModel
 import pl.ceranka.happypies.ui.screen.report_details.ReportDetailsViewModel
 import pl.ceranka.happypies.ui.screen.reset_password.ResetPasswordViewModel
+import pl.ceranka.happypies.ui.screen.trainer_material_details.TrainerMaterialDetailsViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -133,8 +133,8 @@ class ViewModelModuleTest {
     }
 
     @Test
-    fun resolvesMaterialDetailsViewModelWithMaterialId() {
-        assertNotNull(koin.get<MaterialDetailsViewModel> { parametersOf("m1") })
+    fun resolvesTrainerMaterialDetailsViewModelWithMaterialId() {
+        assertNotNull(koin.get<TrainerMaterialDetailsViewModel> { parametersOf("m1") })
     }
 
     @Test

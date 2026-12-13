@@ -31,10 +31,10 @@ import androidx.compose.ui.unit.dp
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.common_photo_item
 import happypies.sharedui.generated.resources.common_video_item
-import happypies.sharedui.generated.resources.material_details_open_photo
-import happypies.sharedui.generated.resources.material_details_photos
-import happypies.sharedui.generated.resources.material_details_play_video
-import happypies.sharedui.generated.resources.material_details_videos
+import happypies.sharedui.generated.resources.material_open_photo
+import happypies.sharedui.generated.resources.material_photos
+import happypies.sharedui.generated.resources.material_play_video
+import happypies.sharedui.generated.resources.material_videos
 import org.jetbrains.compose.resources.stringResource
 import pl.ceranka.happypies.ui.component.SectionLabel
 import pl.ceranka.happypies.ui.feature.media.MediaGrid
@@ -50,20 +50,20 @@ fun MaterialMediaCard(media: MaterialMedia, onVideoClick: (url: String) -> Unit)
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (media.showVideosSection) {
-                SectionLabel(Res.string.material_details_videos)
+                SectionLabel(Res.string.material_videos)
                 media.videos.forEachIndexed { index, video ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     VideoRow(number = index + 1, video = video, onClick = { onVideoClick(video.downloadUrl) })
                 }
             }
             if (media.showPhotosSection) {
-                SectionLabel(Res.string.material_details_photos)
+                SectionLabel(Res.string.material_photos)
                 MediaGrid(items = media.photoUrls.withIndex().toList()) { (index, url), modifier ->
                     MediaTileFrame(
                         modifier
                             .clip(MaterialTheme.shapes.medium)
                             .clickable(
-                                onClickLabel = stringResource(Res.string.material_details_open_photo),
+                                onClickLabel = stringResource(Res.string.material_open_photo),
                                 role = Role.Button,
                                 onClick = { openedPhotoIndex = index }
                             )
@@ -87,7 +87,7 @@ private fun VideoRow(number: Int, video: MaterialVideo, onClick: () -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .clip(MaterialTheme.shapes.small)
-            .clickable(onClickLabel = stringResource(Res.string.material_details_play_video), role = Role.Button, onClick = onClick),
+            .clickable(onClickLabel = stringResource(Res.string.material_play_video), role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
