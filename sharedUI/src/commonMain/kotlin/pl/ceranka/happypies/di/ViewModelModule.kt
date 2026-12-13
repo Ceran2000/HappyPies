@@ -18,6 +18,7 @@ import pl.ceranka.happypies.ui.screen.invite_client.InviteClientViewModel
 import pl.ceranka.happypies.ui.screen.login.LoginViewModel
 import pl.ceranka.happypies.ui.screen.report_details.ReportDetailsViewModel
 import pl.ceranka.happypies.ui.screen.reset_password.ResetPasswordViewModel
+import pl.ceranka.happypies.ui.screen.trainer_materials.TrainerMaterialsViewModel
 
 val viewModelModule = module {
     factory { FormMediaPreparer(get(), get()) }
@@ -35,5 +36,6 @@ val viewModelModule = module {
     viewModel { (clientId: String, reportId: String) -> ReportDetailsViewModel(get(), get(), get(), get(), clientId, reportId) }
     viewModel { params -> AddReportViewModel(get(), get(), get(), get(), clientId = params.get()) }
     viewModel { AddMaterialViewModel(get(), get(), get(), get()) }
+    viewModel { TrainerMaterialsViewModel(get(), get()) }
     viewModel { params -> EditReportViewModel(get(), get(), get(), get(), reportId = params.get()) }
 }

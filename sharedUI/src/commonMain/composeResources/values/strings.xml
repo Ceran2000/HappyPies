@@ -207,6 +207,28 @@
     <string name="materials_trainer_subtitle">Filmy i zdjęcia dla wybranych klientów</string>
     <string name="materials_client_subtitle">Udostępnione przez trenera</string>
     <string name="materials_add">Dodaj materiał</string>
+    <string name="materials_trainer_empty_title">Nie masz jeszcze materiałów</string>
+    <string name="materials_trainer_empty_message">Dodaj film lub zdjęcia z ćwiczeniem, a potem wybierz klientów, którzy je zobaczą.</string>
+    <string name="materials_unreadable">Nie można odczytać tego materiału.</string>
+    <string name="materials_no_access">Brak dostępu</string>
+    <plurals name="materials_video_count">
+        <item quantity="one">%1$d film</item>
+        <item quantity="few">%1$d filmy</item>
+        <item quantity="many">%1$d filmów</item>
+        <item quantity="other">%1$d filmu</item>
+    </plurals>
+    <plurals name="materials_photo_count">
+        <item quantity="one">%1$d zdjęcie</item>
+        <item quantity="few">%1$d zdjęcia</item>
+        <item quantity="many">%1$d zdjęć</item>
+        <item quantity="other">%1$d zdjęcia</item>
+    </plurals>
+    <plurals name="materials_client_count">
+        <item quantity="one">%1$d klient</item>
+        <item quantity="few">%1$d klientów</item>
+        <item quantity="many">%1$d klientów</item>
+        <item quantity="other">%1$d klienta</item>
+    </plurals>
     <!-- [/Materials] -->
 
     <!-- [AddMaterial] -->
@@ -218,6 +240,6 @@
     <!-- [/AddMaterial] -->
 
     <!-- [Paging] -->
-    <string name="paging_offline_stale">Brak połączenia z internetem. Lista może być nieaktualna.</string>
+    <string name="paging_offline_stale">Nie udało się połączyć z serwerem. Lista może być nieaktualna.</string>
     <!-- [/Paging] -->
 </resources>

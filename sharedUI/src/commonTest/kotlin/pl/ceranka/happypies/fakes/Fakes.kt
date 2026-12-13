@@ -21,6 +21,7 @@ import pl.ceranka.happypies.data.invitation.Invitation
 import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationPreview
 import pl.ceranka.happypies.data.invitation.InvitationRepository
+import pl.ceranka.happypies.data.material.MaterialEntry
 import pl.ceranka.happypies.data.material.MaterialRepository
 import pl.ceranka.happypies.data.material.NewMaterial
 import pl.ceranka.happypies.data.media.MediaItem
@@ -279,6 +280,18 @@ class FakeReportRepository : ReportRepository {
 }
 
 class FakeMaterialRepository : MaterialRepository {
+    override val cachedReloads = MutableSharedFlow<Unit>()
+
+    /** The trainer's materials, all in one page. */
+    var materials: List<MaterialEntry> = emptyList()
+    val requestedTrainers = mutableListOf<String>()
+
+    override fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>> = flow {
+        requestedTrainers += trainerId
+        val loaded = LoadState.NotLoading(endOfPaginationReached = true)
+        emit(PagingData.from(materials, sourceLoadStates = LoadStates(refresh = loaded, prepend = loaded, append = loaded)))
+    }
+
     val created = mutableListOf<NewMaterial>()
     var createError: Exception? = null
 

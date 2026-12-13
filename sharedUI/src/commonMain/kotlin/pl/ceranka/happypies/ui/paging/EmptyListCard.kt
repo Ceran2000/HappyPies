@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.common
+package pl.ceranka.happypies.ui.paging
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun EmptyReportsCard(title: String, message: String) {
+fun EmptyListCard(title: String, message: String) {
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),

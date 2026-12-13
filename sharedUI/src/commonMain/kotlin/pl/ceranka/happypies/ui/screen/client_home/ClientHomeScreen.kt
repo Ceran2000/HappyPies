@@ -61,12 +61,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.EmptyReportsCard
 import pl.ceranka.happypies.ui.common.ErrorWithRetry
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.ReportListItem
 import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.common.reportItems
+import pl.ceranka.happypies.ui.paging.EmptyListCard
 import pl.ceranka.happypies.ui.paging.PagingLazyColumn
 
 @Composable
@@ -209,7 +209,7 @@ private fun LazyListScope.headerWithReports(
     item(key = "header", contentType = "header") { Header(firstName, dogNames, trainerName) }
     item(key = "reportsTitle", contentType = "reportsTitle") { ReportsTitle() }
     reportItems(reports, onReportClick, emptyContent = {
-        EmptyReportsCard(
+        EmptyListCard(
             title = stringResource(Res.string.client_home_empty_title),
             message = stringResource(Res.string.client_home_empty_message)
         )

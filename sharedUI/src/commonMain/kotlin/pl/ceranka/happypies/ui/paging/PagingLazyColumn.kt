@@ -37,6 +37,23 @@ fun PagingLazyColumn(
         }
     }
 
+    PagingLazyColumn(
+        items = items,
+        modifier = modifier,
+        contentPadding = contentPadding,
+        verticalArrangement = verticalArrangement,
+        content = content
+    )
+}
+
+@Composable
+fun PagingLazyColumn(
+    items: LazyPagingItems<*>,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+    content: LazyListScope.() -> Unit
+) {
     PullToRefreshBox(
         isRefreshing = items.isRefreshing,
         onRefresh = items::refresh,

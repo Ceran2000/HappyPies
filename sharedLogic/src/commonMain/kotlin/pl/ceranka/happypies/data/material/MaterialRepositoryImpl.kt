@@ -1,24 +1,78 @@
 package pl.ceranka.happypies.data.material
 
+import androidx.paging.InvalidatingPagingSourceFactory
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import co.touchlab.kermit.Logger
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.toFirestoreValue
+import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.DocumentReader
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreGateway
+import pl.ceranka.happypies.firebase.firestore.FirestorePagingSource
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ArrayValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ServerTimestamp
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
+import pl.ceranka.happypies.firebase.firestore.OrderBy
 import pl.ceranka.happypies.firebase.firestore.documentIdOrThrow
 import pl.ceranka.happypies.firebase.firestore.toFirestoreValue
 
 private typealias Fields = MaterialFirestoreFields
 
+private val pagingConfig = PagingConfig(pageSize = 10, initialLoadSize = 20, enablePlaceholders = false)
+
 class MaterialRepositoryImpl(private val gateway: FirestoreGateway) : MaterialRepository {
 
-    override suspend fun createMaterial(material: NewMaterial): String =
-        gateway.add(Fields.COLLECTION, material.toFields()).documentIdOrThrow()
+    private val log = Logger.withTag("MaterialRepository")
+
+    private val materialsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    private val cachedRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val cachedReloads: Flow<Unit> = cachedRefreshes
+
+    override fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>> = channelFlow {
+        val sources = InvalidatingPagingSourceFactory {
+            FirestorePagingSource(
+                gateway = gateway,
+                firstPageQuery = { limit -> trainerMaterialsQuery(trainerId, limit) },
+                toItem = { it.toMaterialEntry() },
+                onCachedRefresh = { cachedRefreshes.tryEmit(Unit) }
+            )
+        }
+        materialsChanged.onEach { sources.invalidate() }.launchIn(this)
+        Pager(pagingConfig) { sources() }.flow.collect { send(it) }
+    }
+
+    override suspend fun createMaterial(material: NewMaterial): String {
+        val id = gateway.add(Fields.COLLECTION, material.toFields()).documentIdOrThrow()
+        materialsChanged.tryEmit(Unit)
+        return id
+    }
+
+    private fun FirestoreDocument.toMaterialEntry(): MaterialEntry = try {
+        MaterialEntry.Readable(toMaterial())
+    } catch (e: DataException.MalformedData) {
+        log.e(e) { "Material $id is unreadable" }
+        MaterialEntry.Unreadable(id)
+    }
 }
+
+private fun trainerMaterialsQuery(trainerId: String, limit: Int) = CollectionQuery(
+    collection = Fields.COLLECTION,
+    whereEqualTo = mapOf(Fields.TRAINER_ID to StringValue(trainerId)),
+    orderBy = listOf(OrderBy(Fields.CREATED_AT, descending = true)),
+    limit = limit
+)
 
 private fun NewMaterial.toFields(): Map<String, FirestoreValue> = mapOf(
     Fields.TRAINER_ID to StringValue(trainerId),

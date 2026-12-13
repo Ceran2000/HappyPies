@@ -1,10 +1,18 @@
 package pl.ceranka.happypies.data.material
 
+import androidx.paging.testing.asSnapshot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.plus
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.media.MediaFirestoreFields
 import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.MediaType
+import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.FakeFirestoreGateway
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue
@@ -15,10 +23,12 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreValue.NullValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ServerTimestamp
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.TimestampValue
+import pl.ceranka.happypies.firebase.firestore.OrderBy
 import pl.ceranka.happypies.firebase.firestore.WriteResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -120,6 +130,70 @@ class MaterialRepositoryImplTest {
             readMaterial(validFields + (MaterialFirestoreFields.CLIENT_IDS to ArrayValue(listOf(LongValue(1)))))
         }
         assertTrue(error.message!!.contains("clientIds[0]"))
+    }
+
+    private fun materialDocument(id: String, fields: Map<String, FirestoreValue> = validFields) = FirestoreDocument(id, fields)
+
+    private fun <T> TestScope.collect(flow: Flow<T>): List<T> {
+        val seen = mutableListOf<T>()
+        flow.onEach { seen += it }.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
+        return seen
+    }
+
+    @Test
+    fun loadsTheTrainersMaterialsNewestFirst() = runTest {
+        gateway.pageDocuments = listOf(materialDocument("m1"), materialDocument("m2"))
+
+        val loaded = repository.trainerMaterials("trainer-1").asSnapshot()
+
+        assertEquals(listOf("m1", "m2"), loaded.map { it.id })
+        assertEquals(
+            listOf(
+                CollectionQuery(
+                    collection = "materials",
+                    whereEqualTo = mapOf(MaterialFirestoreFields.TRAINER_ID to StringValue("trainer-1")),
+                    orderBy = listOf(OrderBy(MaterialFirestoreFields.CREATED_AT, descending = true)),
+                    limit = 20
+                )
+            ),
+            gateway.pageQueries
+        )
+    }
+
+    @Test
+    fun malformedMaterialIsUnreadableAndTheOthersLoad() = runTest {
+        gateway.pageDocuments = listOf(
+            materialDocument("m1"),
+            materialDocument("m2", validFields - MaterialFirestoreFields.TITLE),
+            materialDocument("m3")
+        )
+
+        val loaded = repository.trainerMaterials("trainer-1").asSnapshot()
+
+        assertIs<MaterialEntry.Readable>(loaded[0])
+        assertEquals(MaterialEntry.Unreadable("m2"), loaded[1])
+        assertIs<MaterialEntry.Readable>(loaded[2])
+    }
+
+    @Test
+    fun createMaterialReloadsTheMaterials() = runTest {
+        val generations = collect(repository.trainerMaterials("trainer-1"))
+
+        repository.createMaterial(NewMaterial("trainer-1", "Siad", description = null, media = emptyList()))
+
+        assertEquals(2, generations.size)
+    }
+
+    @Test
+    fun failedCreateDoesNotReload() = runTest {
+        val generations = collect(repository.trainerMaterials("trainer-1"))
+        gateway.writeResult = WriteResult.Failure(DataException.Unavailable("offline"))
+
+        assertFailsWith<DataException.Unavailable> {
+            repository.createMaterial(NewMaterial("trainer-1", "Siad", description = null, media = emptyList()))
+        }
+
+        assertEquals(1, generations.size)
     }
 
     @Test
