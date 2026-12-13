@@ -3,6 +3,7 @@ package pl.ceranka.happypies.ui.screen.client_details
 import androidx.paging.testing.asSnapshot
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.error_unavailable
+import happypies.sharedui.generated.resources.paging_offline_stale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -22,6 +23,7 @@ import pl.ceranka.happypies.fakes.FakeReportRepository
 import pl.ceranka.happypies.fakes.FakeTrainerRepository
 import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.annasTrainer
+import pl.ceranka.happypies.fakes.eventsOf
 import pl.ceranka.happypies.fakes.report
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.fakes.video
@@ -76,15 +78,13 @@ class ClientDetailsViewModelTest {
     }
 
     @Test
-    fun cachedReloadShowsTheOfflineMessageUntilItIsShown() = runTest {
+    fun cachedReloadShowsTheOfflineMessage() = runTest {
         val viewModel = createViewModel()
-        assertEquals(false, viewModel.showOfflineMessage.value)
+        val messages = eventsOf(viewModel.snackbarMessages)
 
         reports.cachedReloads.emit(Unit)
-        assertEquals(true, viewModel.showOfflineMessage.value)
 
-        viewModel.onOfflineMessageShown()
-        assertEquals(false, viewModel.showOfflineMessage.value)
+        assertEquals(listOf(Res.string.paging_offline_stale), messages)
     }
 
     @Test
@@ -129,17 +129,15 @@ class ClientDetailsViewModelTest {
     }
 
     @Test
-    fun failedDeletionGoesBackToTheContentAndShowsTheErrorUntilItIsShown() = runTest {
+    fun failedDeletionGoesBackToTheContentAndShowsTheError() = runTest {
         clients.deleteError = DataException.Unavailable("offline")
         val viewModel = createViewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
 
         viewModel.onDeleteClientClick()
         viewModel.onDeleteClientConfirmClick()
 
         assertEquals(DeleteClientDialogUiState.INITIAL, viewModel.deleteClientDialogState.value)
-        assertEquals(offline, viewModel.deleteClientErrorMessage.value)
-
-        viewModel.onDeleteClientErrorShown()
-        assertEquals(null, viewModel.deleteClientErrorMessage.value)
+        assertEquals(listOf(offline), messages)
     }
 }

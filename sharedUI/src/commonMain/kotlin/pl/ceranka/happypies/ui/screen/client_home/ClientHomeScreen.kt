@@ -26,7 +26,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +64,7 @@ import pl.ceranka.happypies.ui.common.ErrorWithRetry
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.ReportListItem
 import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.common.SnackbarEffect
 import pl.ceranka.happypies.ui.common.reportItems
 import pl.ceranka.happypies.ui.paging.EmptyListCard
 import pl.ceranka.happypies.ui.paging.PagingLazyColumn
@@ -78,19 +78,17 @@ fun ClientHomeScreen(
 ) {
     val viewModel = koinViewModel<ClientHomeViewModel> { parametersOf(clientId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val showOfflineMessage by viewModel.showOfflineMessage.collectAsStateWithLifecycle()
     val deleteAccountDialogState by viewModel.deleteAccountDialogState.collectAsStateWithLifecycle()
-    val deleteAccountErrorMessage by viewModel.deleteAccountErrorMessage.collectAsStateWithLifecycle()
     val reports = viewModel.reports.collectAsLazyPagingItems()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
 
     ClientHomeContent(
         uiState = uiState,
         deleteAccountDialogState = deleteAccountDialogState,
         reports = reports,
-        showOfflineMessage = showOfflineMessage,
-        deleteAccountErrorMessage = deleteAccountErrorMessage,
-        onOfflineMessageShown = viewModel::onOfflineMessageShown,
-        onDeleteAccountErrorShown = viewModel::onDeleteAccountErrorShown,
+        snackbarHostState = snackbarHostState,
         onAddReport = onAddReport,
         onReportClick = onReportClick,
         onLogout = onLogout,
@@ -106,10 +104,7 @@ private fun ClientHomeContent(
     uiState: ClientHomeUiState,
     deleteAccountDialogState: DeleteAccountDialogUiState,
     reports: LazyPagingItems<ReportListItem>,
-    showOfflineMessage: Boolean,
-    deleteAccountErrorMessage: StringResource?,
-    onOfflineMessageShown: () -> Unit,
-    onDeleteAccountErrorShown: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
     onLogout: () -> Unit,
@@ -149,19 +144,6 @@ private fun ClientHomeContent(
         )
     }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    deleteAccountErrorMessage?.let { message ->
-        val text = stringResource(message)
-        LaunchedEffect(message) {
-            try {
-                snackbarHostState.showSnackbar(text)
-            } finally {
-                onDeleteAccountErrorShown()
-            }
-        }
-    }
-
     val content = uiState.showContentOrNull
 
     SignedInScreenScaffold(
@@ -183,9 +165,6 @@ private fun ClientHomeContent(
     ) { padding ->
         PagingLazyColumn(
             items = reports,
-            snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)

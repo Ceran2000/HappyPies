@@ -69,6 +69,7 @@ import pl.ceranka.happypies.ui.common.ErrorWithRetry
 import pl.ceranka.happypies.ui.common.HappyPiesAppBar
 import pl.ceranka.happypies.ui.common.ReportListItem
 import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.common.SnackbarEffect
 import pl.ceranka.happypies.ui.common.reportItems
 import pl.ceranka.happypies.ui.paging.EmptyListCard
 import pl.ceranka.happypies.ui.paging.PagingLazyColumn
@@ -83,19 +84,17 @@ fun ClientDetailsScreen(
 ) {
     val viewModel = koinViewModel<ClientDetailsViewModel> { parametersOf(clientId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val showOfflineMessage by viewModel.showOfflineMessage.collectAsStateWithLifecycle()
     val deleteClientDialogState by viewModel.deleteClientDialogState.collectAsStateWithLifecycle()
-    val deleteClientErrorMessage by viewModel.deleteClientErrorMessage.collectAsStateWithLifecycle()
     val reports = viewModel.reports.collectAsLazyPagingItems()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
 
     ClientDetailsContent(
         uiState = uiState,
         deleteClientDialogState = deleteClientDialogState,
         reports = reports,
-        showOfflineMessage = showOfflineMessage,
-        deleteClientErrorMessage = deleteClientErrorMessage,
-        onOfflineMessageShown = viewModel::onOfflineMessageShown,
-        onDeleteClientErrorShown = viewModel::onDeleteClientErrorShown,
+        snackbarHostState = snackbarHostState,
         onBack = onBack,
         onAddReport = onAddReport,
         onReportClick = onReportClick,
@@ -112,10 +111,7 @@ private fun ClientDetailsContent(
     uiState: ClientDetailsUiState,
     deleteClientDialogState: DeleteClientDialogUiState,
     reports: LazyPagingItems<ReportListItem>,
-    showOfflineMessage: Boolean,
-    deleteClientErrorMessage: StringResource?,
-    onOfflineMessageShown: () -> Unit,
-    onDeleteClientErrorShown: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
@@ -125,27 +121,12 @@ private fun ClientDetailsContent(
     onDeleteClientConfirmClick: () -> Unit,
     onClientDeleted: () -> Unit
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    deleteClientErrorMessage?.let { message ->
-        val text = stringResource(message)
-        LaunchedEffect(message) {
-            try {
-                snackbarHostState.showSnackbar(text)
-            } finally {
-                onDeleteClientErrorShown()
-            }
-        }
-    }
-
     when (uiState) {
         is ClientDetailsUiState.ShowContent -> ClientContent(
             client = uiState.client,
             deleteClientDialogState = deleteClientDialogState,
             reports = reports,
             snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             onBack = onBack,
             onAddReport = onAddReport,
             onReportClick = onReportClick,
@@ -159,8 +140,6 @@ private fun ClientDetailsContent(
             actions = {},
             reports = reports,
             snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             onBack = onBack,
             onAddReport = onAddReport
         ) {
@@ -171,8 +150,6 @@ private fun ClientDetailsContent(
             actions = {},
             reports = reports,
             snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             onBack = onBack,
             onAddReport = onAddReport
         ) {
@@ -187,8 +164,6 @@ private fun ClientContent(
     deleteClientDialogState: DeleteClientDialogUiState,
     reports: LazyPagingItems<ReportListItem>,
     snackbarHostState: SnackbarHostState,
-    showOfflineMessage: Boolean,
-    onOfflineMessageShown: () -> Unit,
     onBack: () -> Unit,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
@@ -202,8 +177,6 @@ private fun ClientContent(
         actions = { ClientMenu(enabled = deleteClientDialogState.menuEnabled, onDeleteClientClick = onDeleteClientClick) },
         reports = reports,
         snackbarHostState = snackbarHostState,
-        showOfflineMessage = showOfflineMessage,
-        onOfflineMessageShown = onOfflineMessageShown,
         onBack = onBack,
         onAddReport = onAddReport
     ) {
@@ -231,8 +204,6 @@ private fun ClientDetailsLayout(
     actions: @Composable RowScope.() -> Unit,
     reports: LazyPagingItems<ReportListItem>,
     snackbarHostState: SnackbarHostState,
-    showOfflineMessage: Boolean,
-    onOfflineMessageShown: () -> Unit,
     onBack: () -> Unit,
     onAddReport: () -> Unit,
     content: LazyListScope.() -> Unit
@@ -256,9 +227,6 @@ private fun ClientDetailsLayout(
     ) { padding ->
         PagingLazyColumn(
             items = reports,
-            snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

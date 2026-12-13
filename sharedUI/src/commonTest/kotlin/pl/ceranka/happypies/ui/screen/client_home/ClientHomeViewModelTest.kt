@@ -3,6 +3,7 @@ package pl.ceranka.happypies.ui.screen.client_home
 import androidx.paging.testing.asSnapshot
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.error_unavailable
+import happypies.sharedui.generated.resources.paging_offline_stale
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -24,6 +25,7 @@ import pl.ceranka.happypies.fakes.FakeReportRepository
 import pl.ceranka.happypies.fakes.FakeTrainerRepository
 import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.annasTrainer
+import pl.ceranka.happypies.fakes.eventsOf
 import pl.ceranka.happypies.fakes.report
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.ui.common.ReportListItem
@@ -117,17 +119,25 @@ class ClientHomeViewModelTest {
     }
 
     @Test
-    fun failedAccountDeletionClosesTheDialogAndShowsTheErrorUntilItIsShown() = runTest {
+    fun failedAccountDeletionClosesTheDialogAndShowsTheError() = runTest {
         accounts.deleteAccountError = DataException.Unavailable("offline")
         val viewModel = createViewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
 
         viewModel.onDeleteAccountClick()
         viewModel.onDeleteAccountConfirmClick()
 
         assertEquals(DeleteAccountDialogUiState.INITIAL, viewModel.deleteAccountDialogState.value)
-        assertEquals(Res.string.error_unavailable, viewModel.deleteAccountErrorMessage.value)
+        assertEquals(listOf(Res.string.error_unavailable), messages)
+    }
 
-        viewModel.onDeleteAccountErrorShown()
-        assertEquals(null, viewModel.deleteAccountErrorMessage.value)
+    @Test
+    fun cachedReloadShowsTheOfflineMessage() = runTest {
+        val viewModel = createViewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
+
+        reports.cachedReloads.emit(Unit)
+
+        assertEquals(listOf(Res.string.paging_offline_stale), messages)
     }
 }

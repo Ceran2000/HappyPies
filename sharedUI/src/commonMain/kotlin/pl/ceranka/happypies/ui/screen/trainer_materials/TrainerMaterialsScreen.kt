@@ -24,7 +24,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,14 +41,12 @@ import happypies.sharedui.generated.resources.materials_trainer_empty_title
 import happypies.sharedui.generated.resources.materials_trainer_subtitle
 import happypies.sharedui.generated.resources.materials_unreadable
 import happypies.sharedui.generated.resources.materials_video_count
-import happypies.sharedui.generated.resources.paging_offline_stale
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import pl.ceranka.happypies.data.media.MediaType
-import pl.ceranka.happypies.ui.common.EventEffect
 import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.common.SnackbarEffect
 import pl.ceranka.happypies.ui.paging.EmptyListCard
 import pl.ceranka.happypies.ui.paging.PagingLazyColumn
 import pl.ceranka.happypies.ui.paging.pagingItems
@@ -59,12 +56,8 @@ fun TrainerMaterialsScreen(onAddMaterialClick: () -> Unit) {
     val viewModel = koinViewModel<TrainerMaterialsViewModel>()
     val materials = viewModel.materials.collectAsLazyPagingItems()
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val offlineMessage = stringResource(Res.string.paging_offline_stale)
 
-    EventEffect(viewModel.offlineMessages) {
-        scope.launch { snackbarHostState.showSnackbar(offlineMessage) }
-    }
+    SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
 
     TrainerMaterialsContent(
         materials = materials,

@@ -2,8 +2,9 @@ package pl.ceranka.happypies.ui.screen.trainer_materials
 
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.Dispatchers
+import happypies.sharedui.generated.resources.Res
+import happypies.sharedui.generated.resources.paging_offline_stale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -12,6 +13,7 @@ import pl.ceranka.happypies.data.material.Material
 import pl.ceranka.happypies.data.material.MaterialEntry
 import pl.ceranka.happypies.fakes.FakeMaterialRepository
 import pl.ceranka.happypies.fakes.accountOf
+import pl.ceranka.happypies.fakes.eventsOf
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.fakes.video
 import kotlin.test.AfterTest
@@ -54,11 +56,12 @@ class TrainerMaterialsViewModelTest {
     }
 
     @Test
-    fun cachedReloadSendsAnOfflineMessageThatWaitsForTheScreen() = runTest {
+    fun cachedReloadShowsTheOfflineMessage() = runTest {
         val viewModel = createViewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
 
         materials.cachedReloads.emit(Unit)
 
-        assertEquals(Unit, viewModel.offlineMessages.first())
+        assertEquals(listOf(Res.string.paging_offline_stale), messages)
     }
 }
