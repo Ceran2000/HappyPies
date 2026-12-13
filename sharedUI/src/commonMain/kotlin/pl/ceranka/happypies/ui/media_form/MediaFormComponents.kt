@@ -38,6 +38,7 @@ import pl.ceranka.happypies.ui.common.ProgressButton
 import pl.ceranka.happypies.ui.common.SignedInScreenScaffold
 import pl.ceranka.happypies.ui.common.clearFocusOnTap
 import pl.ceranka.happypies.ui.common.filledFieldColors
+import pl.ceranka.happypies.ui.media.PickedFile
 
 @Composable
 fun MediaFormLayout(
@@ -71,7 +72,40 @@ fun MediaFormLayout(
 }
 
 @Composable
-fun TitleDescriptionFields(
+fun MediaFormFields(
+    state: MediaFormUiState,
+    titleState: TextFieldState,
+    descriptionState: TextFieldState,
+    descriptionPlaceholder: String,
+    onMediaPicked: (List<PickedFile>) -> Unit,
+    onRemoveMediaClick: (FormMedia) -> Unit
+) {
+    TitleDescriptionFields(
+        titleState = titleState,
+        descriptionState = descriptionState,
+        descriptionPlaceholder = descriptionPlaceholder,
+        titleFieldErrorMessage = state.titleFieldErrorMessage,
+        saveErrorMessage = state.saveErrorMessage,
+        enabled = state.fieldsEnabled
+    )
+    FormMediaSection(
+        media = state.media,
+        limits = state.limits,
+        showAddPhotosButton = state.showAddPhotosButton,
+        showAddVideosButton = state.showAddVideosButton,
+        photoPickerMaxItems = state.photoPickerMaxItems,
+        videoPickerMaxItems = state.videoPickerMaxItems,
+        addButtonEnabled = state.addMediaButtonEnabled,
+        showRemoveButtons = state.showRemoveMediaButtons,
+        showLimitError = state.showMediaLimitError,
+        errorMessage = state.mediaErrorMessage,
+        onMediaPicked = onMediaPicked,
+        onRemoveClick = onRemoveMediaClick
+    )
+}
+
+@Composable
+private fun TitleDescriptionFields(
     titleState: TextFieldState,
     descriptionState: TextFieldState,
     descriptionPlaceholder: String,

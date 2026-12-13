@@ -29,6 +29,7 @@ import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.ui.media.PickedFile
 import pl.ceranka.happypies.ui.media_form.FormMedia
 import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.media_form.MediaFormUiState
 import pl.ceranka.happypies.ui.media_form.MediaLimits
 import pl.ceranka.happypies.ui.media_form.SaveStatus
 import pl.ceranka.happypies.ui.media_form.countOf
@@ -63,7 +64,7 @@ class AddReportViewModelTest {
 
     @Test
     fun startsWithAnEmptyForm() {
-        assertEquals(AddReportUiState.INITIAL, viewModel.uiState.value)
+        assertEquals(MediaFormUiState.initial(MediaLimits.REPORT), viewModel.uiState.value)
         assertEquals("", viewModel.titleState.text.toString())
     }
 

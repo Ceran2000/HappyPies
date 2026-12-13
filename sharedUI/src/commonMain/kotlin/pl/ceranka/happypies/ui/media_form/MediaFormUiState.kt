@@ -1,16 +1,10 @@
-package pl.ceranka.happypies.ui.screen.add_edit_report
+package pl.ceranka.happypies.ui.media_form
 
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.data.media.MediaType
-import pl.ceranka.happypies.ui.media_form.FormMedia
-import pl.ceranka.happypies.ui.media_form.MediaLimits
-import pl.ceranka.happypies.ui.media_form.SaveStatus
-import pl.ceranka.happypies.ui.media_form.allowsMoreOf
-import pl.ceranka.happypies.ui.media_form.exceedsLimits
-import pl.ceranka.happypies.ui.media_form.isCompressing
-import pl.ceranka.happypies.ui.media_form.pickerMaxItemsOf
 
-data class AddReportUiState(
+data class MediaFormUiState(
+    val limits: MediaLimits,
     val saveStatus: SaveStatus,
     val titleFieldErrorMessage: StringResource?,
     val saveErrorMessage: StringResource?,
@@ -21,26 +15,29 @@ data class AddReportUiState(
 
     val saveButtonEnabled: Boolean get() = saveStatus == SaveStatus.Idle && !media.isCompressing() && !showMediaLimitError
 
-    val showMediaLimitError: Boolean get() = media.exceedsLimits(MediaLimits.REPORT)
+    val showMediaLimitError: Boolean get() = media.exceedsLimits(limits)
 
     val cancelButtonEnabled: Boolean get() = saveStatus == SaveStatus.Idle || saveStatus == SaveStatus.Saved
 
     val isSaved: Boolean get() = saveStatus == SaveStatus.Saved
 
-    val showAddPhotosButton: Boolean get() = fieldsEnabled && media.allowsMoreOf(MediaType.PHOTO, MediaLimits.REPORT)
+    val showAddPhotosButton: Boolean get() = fieldsEnabled && media.allowsMoreOf(MediaType.PHOTO, limits)
 
-    val showAddVideosButton: Boolean get() = fieldsEnabled && media.allowsMoreOf(MediaType.VIDEO, MediaLimits.REPORT)
+    val showAddVideosButton: Boolean get() = fieldsEnabled && media.allowsMoreOf(MediaType.VIDEO, limits)
 
-    val photoPickerMaxItems: Int? get() = media.pickerMaxItemsOf(MediaType.PHOTO, MediaLimits.REPORT)
+    val photoPickerMaxItems: Int? get() = media.pickerMaxItemsOf(MediaType.PHOTO, limits)
 
-    val videoPickerMaxItems: Int? get() = media.pickerMaxItemsOf(MediaType.VIDEO, MediaLimits.REPORT)
+    val videoPickerMaxItems: Int? get() = media.pickerMaxItemsOf(MediaType.VIDEO, limits)
 
     val addMediaButtonEnabled: Boolean get() = !media.isCompressing()
 
     val showRemoveMediaButtons: Boolean get() = fieldsEnabled
 
+    val maxVideoMegabytes: Long get() = limits.maxVideoMegabytes
+
     companion object {
-        val INITIAL = AddReportUiState(
+        fun initial(limits: MediaLimits) = MediaFormUiState(
+            limits = limits,
             saveStatus = SaveStatus.Idle,
             titleFieldErrorMessage = null,
             saveErrorMessage = null,

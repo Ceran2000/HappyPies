@@ -13,11 +13,9 @@ import happypies.sharedui.generated.resources.add_material_title
 import happypies.sharedui.generated.resources.add_material_video_size_hint
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import pl.ceranka.happypies.ui.media_form.FormMediaSection
+import pl.ceranka.happypies.ui.media_form.MediaFormFields
 import pl.ceranka.happypies.ui.media_form.MediaFormLayout
-import pl.ceranka.happypies.ui.media_form.MediaLimits
 import pl.ceranka.happypies.ui.media_form.SaveBar
-import pl.ceranka.happypies.ui.media_form.TitleDescriptionFields
 
 @Composable
 fun AddMaterialScreen(
@@ -39,27 +37,13 @@ fun AddMaterialScreen(
             SaveBar(text = stringResource(Res.string.add_material_save), saveStatus = uiState.saveStatus, enabled = uiState.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
         }
     ) {
-        TitleDescriptionFields(
+        MediaFormFields(
+            state = uiState,
             titleState = viewModel.titleState,
             descriptionState = viewModel.descriptionState,
             descriptionPlaceholder = stringResource(Res.string.add_material_description_placeholder),
-            titleFieldErrorMessage = uiState.titleFieldErrorMessage,
-            saveErrorMessage = uiState.saveErrorMessage,
-            enabled = uiState.fieldsEnabled
-        )
-        FormMediaSection(
-            media = uiState.media,
-            limits = MediaLimits.MATERIAL,
-            showAddPhotosButton = uiState.showAddPhotosButton,
-            showAddVideosButton = uiState.showAddVideosButton,
-            photoPickerMaxItems = uiState.photoPickerMaxItems,
-            videoPickerMaxItems = uiState.videoPickerMaxItems,
-            addButtonEnabled = uiState.addMediaButtonEnabled,
-            showRemoveButtons = uiState.showRemoveMediaButtons,
-            showLimitError = uiState.showMediaLimitError,
-            errorMessage = uiState.mediaErrorMessage,
             onMediaPicked = viewModel::onMediaPicked,
-            onRemoveClick = viewModel::onRemoveMediaClick
+            onRemoveMediaClick = viewModel::onRemoveMediaClick
         )
         Text(
             text = stringResource(Res.string.add_material_video_size_hint, uiState.maxVideoMegabytes),

@@ -11,11 +11,9 @@ import happypies.sharedui.generated.resources.report_form_save
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.media_form.FormMediaSection
+import pl.ceranka.happypies.ui.media_form.MediaFormFields
 import pl.ceranka.happypies.ui.media_form.MediaFormLayout
-import pl.ceranka.happypies.ui.media_form.MediaLimits
 import pl.ceranka.happypies.ui.media_form.SaveBar
-import pl.ceranka.happypies.ui.media_form.TitleDescriptionFields
 
 @Composable
 fun AddReportScreen(
@@ -38,27 +36,13 @@ fun AddReportScreen(
             SaveBar(text = stringResource(Res.string.report_form_save), saveStatus = uiState.saveStatus, enabled = uiState.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
         }
     ) {
-        TitleDescriptionFields(
+        MediaFormFields(
+            state = uiState,
             titleState = viewModel.titleState,
             descriptionState = viewModel.descriptionState,
             descriptionPlaceholder = stringResource(Res.string.report_form_description_placeholder),
-            titleFieldErrorMessage = uiState.titleFieldErrorMessage,
-            saveErrorMessage = uiState.saveErrorMessage,
-            enabled = uiState.fieldsEnabled
-        )
-        FormMediaSection(
-            media = uiState.media,
-            limits = MediaLimits.REPORT,
-            showAddPhotosButton = uiState.showAddPhotosButton,
-            showAddVideosButton = uiState.showAddVideosButton,
-            photoPickerMaxItems = uiState.photoPickerMaxItems,
-            videoPickerMaxItems = uiState.videoPickerMaxItems,
-            addButtonEnabled = uiState.addMediaButtonEnabled,
-            showRemoveButtons = uiState.showRemoveMediaButtons,
-            showLimitError = uiState.showMediaLimitError,
-            errorMessage = uiState.mediaErrorMessage,
             onMediaPicked = viewModel::onMediaPicked,
-            onRemoveClick = viewModel::onRemoveMediaClick
+            onRemoveMediaClick = viewModel::onRemoveMediaClick
         )
     }
 }

@@ -79,7 +79,7 @@ class EditReportViewModelTest {
 
         viewModel.onSaveClick()
 
-        assertTrue(viewModel.editing.isSaved)
+        assertTrue(viewModel.editing.form.isSaved)
         assertEquals(
             FakeReportRepository.Update(existing.id, "Przywołanie z gwizdkiem", null, media = emptyList(), editorId = trainer.uid),
             reports.updated.single()
@@ -93,7 +93,7 @@ class EditReportViewModelTest {
 
         viewModel.onSaveClick()
 
-        assertTrue(viewModel.editing.isSaved)
+        assertTrue(viewModel.editing.form.isSaved)
         assertTrue(reports.updated.isEmpty())
     }
 
@@ -160,8 +160,8 @@ class EditReportViewModelTest {
         viewModel.onSaveClick()
 
         val state = viewModel.editing
-        assertFalse(state.isSaved)
-        assertEquals(Res.string.error_unavailable, state.saveErrorMessage)
+        assertFalse(state.form.isSaved)
+        assertEquals(Res.string.error_unavailable, state.form.saveErrorMessage)
         assertEquals("Nowy tytuł", viewModel.titleState.text.toString())
     }
 
@@ -178,7 +178,7 @@ class EditReportViewModelTest {
         storeWithMedia()
         val viewModel = createViewModel()
 
-        assertEquals(listOf(uploaded(photo), uploaded(video)), viewModel.editing.media)
+        assertEquals(listOf(uploaded(photo), uploaded(video)), viewModel.editing.form.media)
     }
 
     @Test
@@ -191,7 +191,7 @@ class EditReportViewModelTest {
         viewModel.onSaveClick()
 
         assertEquals(emptyList(), reports.updated.single().media)
-        assertTrue(viewModel.editing.isSaved)
+        assertTrue(viewModel.editing.form.isSaved)
     }
 
     @Test

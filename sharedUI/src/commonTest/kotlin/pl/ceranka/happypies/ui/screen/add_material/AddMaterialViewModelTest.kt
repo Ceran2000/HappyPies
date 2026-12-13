@@ -26,6 +26,7 @@ import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.ui.media.PickedFile
 import pl.ceranka.happypies.ui.media_form.FormMedia
 import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
+import pl.ceranka.happypies.ui.media_form.MediaFormUiState
 import pl.ceranka.happypies.ui.media_form.MediaLimits
 import pl.ceranka.happypies.ui.media_form.SaveStatus
 import kotlin.test.AfterTest
@@ -64,7 +65,7 @@ class AddMaterialViewModelTest {
 
     @Test
     fun startsWithAnEmptyForm() {
-        assertEquals(AddMaterialUiState.INITIAL, viewModel.uiState.value)
+        assertEquals(MediaFormUiState.initial(MediaLimits.MATERIAL), viewModel.uiState.value)
     }
 
     @Test

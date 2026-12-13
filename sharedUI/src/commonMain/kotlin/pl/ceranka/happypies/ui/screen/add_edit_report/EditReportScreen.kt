@@ -15,11 +15,9 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.media_form.FormMediaSection
+import pl.ceranka.happypies.ui.media_form.MediaFormFields
 import pl.ceranka.happypies.ui.media_form.MediaFormLayout
-import pl.ceranka.happypies.ui.media_form.MediaLimits
 import pl.ceranka.happypies.ui.media_form.SaveBar
-import pl.ceranka.happypies.ui.media_form.TitleDescriptionFields
 
 @Composable
 fun EditReportScreen(
@@ -58,39 +56,25 @@ private fun EditingContent(
     onSaved: () -> Unit,
     onCancel: () -> Unit
 ) {
-    LaunchedEffect(state.isSaved) {
-        if (state.isSaved) onSaved()
+    LaunchedEffect(state.form.isSaved) {
+        if (state.form.isSaved) onSaved()
     }
 
     MediaFormLayout(
         title = stringResource(Res.string.common_edit_report),
-        cancelButtonEnabled = state.cancelButtonEnabled,
+        cancelButtonEnabled = state.form.cancelButtonEnabled,
         onCancel = onCancel,
         bottomBar = {
-            SaveBar(text = stringResource(Res.string.report_form_save), saveStatus = state.saveStatus, enabled = state.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
+            SaveBar(text = stringResource(Res.string.report_form_save), saveStatus = state.form.saveStatus, enabled = state.form.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
         }
     ) {
-        TitleDescriptionFields(
+        MediaFormFields(
+            state = state.form,
             titleState = viewModel.titleState,
             descriptionState = viewModel.descriptionState,
             descriptionPlaceholder = stringResource(Res.string.report_form_description_placeholder),
-            titleFieldErrorMessage = state.titleFieldErrorMessage,
-            saveErrorMessage = state.saveErrorMessage,
-            enabled = state.fieldsEnabled
-        )
-        FormMediaSection(
-            media = state.media,
-            limits = MediaLimits.REPORT,
-            showAddPhotosButton = state.showAddPhotosButton,
-            showAddVideosButton = state.showAddVideosButton,
-            photoPickerMaxItems = state.photoPickerMaxItems,
-            videoPickerMaxItems = state.videoPickerMaxItems,
-            addButtonEnabled = state.addMediaButtonEnabled,
-            showRemoveButtons = state.showRemoveMediaButtons,
-            showLimitError = state.showMediaLimitError,
-            errorMessage = state.mediaErrorMessage,
             onMediaPicked = viewModel::onMediaPicked,
-            onRemoveClick = viewModel::onRemoveMediaClick
+            onRemoveMediaClick = viewModel::onRemoveMediaClick
         )
     }
 }
