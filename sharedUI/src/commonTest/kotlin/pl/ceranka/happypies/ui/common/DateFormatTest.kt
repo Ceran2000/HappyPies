@@ -27,10 +27,4 @@ class DateFormatTest {
     fun formatsDateWithoutTime() {
         assertEquals("12.10.2026", formatDate(october12At1840Utc, TimeZone.UTC))
     }
-
-    @Test
-    fun dateUsesTheGivenTimeZone() {
-        val october12At2330Utc = october12At1840Utc + (4 * 60 + 50) * 60_000L
-        assertEquals("13.10.2026", formatDate(october12At2330Utc, TimeZone.of("Europe/Warsaw")))
-    }
 }

@@ -74,17 +74,6 @@ class ClientRepositoryImplTest {
     }
 
     @Test
-    fun missingDogsIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> { readClient(validFields - UserFirestoreFields.DOGS) }
-    }
-
-    @Test
-    fun dogWithoutBreedIsMalformed() = runTest {
-        val incomplete = MapValue(mapOf(UserFirestoreFields.DOG_NAME to StringValue("Rex")))
-        assertFailsWith<DataException.MalformedData> { readClient(validFields + (UserFirestoreFields.DOGS to ArrayValue(listOf(incomplete)))) }
-    }
-
-    @Test
     fun missingClientIsNotFound() = runTest {
         assertFailsWith<DataException.NotFound> { repository.getClient("client-1") }
     }

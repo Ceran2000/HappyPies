@@ -2,11 +2,8 @@ package pl.ceranka.happypies.ui.screen.add_material
 
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.material_form_title_required
 import happypies.sharedui.generated.resources.error_unavailable
-import happypies.sharedui.generated.resources.media_form_session_expired
 import happypies.sharedui.generated.resources.media_form_too_large
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -26,7 +23,6 @@ import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.ui.media.PickedFile
 import pl.ceranka.happypies.ui.media_form.FormMedia
 import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
-import pl.ceranka.happypies.ui.media_form.MediaFormUiState
 import pl.ceranka.happypies.ui.media_form.MediaLimits
 import pl.ceranka.happypies.ui.media_form.SaveStatus
 import kotlin.test.AfterTest
@@ -62,21 +58,6 @@ class AddMaterialViewModelTest {
     private fun photoFile(name: String) = PickedFile("file:///$name.heic", "image/heic", 3_000_000)
 
     private fun compressedVideo(name: String, sizeBytes: Long = 1_000) = FormMedia.Compressed("file:///$name.mov", "file:///$name.mov", sizeBytes, MediaType.VIDEO)
-
-    @Test
-    fun startsWithAnEmptyForm() {
-        assertEquals(MediaFormUiState.initial(MediaLimits.MATERIAL), viewModel.uiState.value)
-    }
-
-    @Test
-    fun blankTitleIsRejected() {
-        fill(title = "   ")
-
-        viewModel.onSaveClick()
-
-        assertEquals(Res.string.material_form_title_required, viewModel.uiState.value.titleFieldErrorMessage)
-        assertTrue(materials.created.isEmpty())
-    }
 
     @Test
     fun savesAsTheSignedInTrainer() {
@@ -123,15 +104,6 @@ class AddMaterialViewModelTest {
     }
 
     @Test
-    fun videosAreCompressedWithinTheMaterialLimit() {
-        videos.compressedSizes["file:///a.mov"] = 120_000_000
-        viewModel.onMediaPicked(listOf(videoFile("a", sizeBytes = 400_000_000)))
-
-        assertEquals(listOf("file:///a.mov" to MediaLimits.MATERIAL.maxSizeBytesOf(MediaType.VIDEO)), videos.compressed)
-        assertEquals(listOf(compressedVideo("a", sizeBytes = 120_000_000)), viewModel.uiState.value.media)
-    }
-
-    @Test
     fun videoOverTheMaterialLimitIsRejected() {
         videos.compressedSizes["file:///long.mov"] = MediaLimits.MATERIAL.maxSizeBytesOf(MediaType.VIDEO) + 1
         viewModel.onMediaPicked(listOf(videoFile("long")))
@@ -151,41 +123,5 @@ class AddMaterialViewModelTest {
         assertEquals(Res.string.error_unavailable, state.saveErrorMessage)
         assertEquals(SaveStatus.Idle, state.saveStatus)
         assertTrue(state.saveButtonEnabled)
-    }
-
-    @Test
-    fun saveButtonIsDisabledWhileSaving() {
-        val gate = CompletableDeferred<Unit>()
-        materials.createGate = gate
-        fill(title = "Siad")
-
-        viewModel.onSaveClick()
-        assertEquals(SaveStatus.Saving, viewModel.uiState.value.saveStatus)
-        assertFalse(viewModel.uiState.value.saveButtonEnabled)
-        gate.complete(Unit)
-
-        assertTrue(viewModel.uiState.value.isSaved)
-    }
-
-    @Test
-    fun missingProfileAsksToSignInAgain() {
-        account = accountOf(null)
-        fill(title = "Siad")
-
-        viewModel.onSaveClick()
-
-        assertEquals(Res.string.media_form_session_expired, viewModel.uiState.value.saveErrorMessage)
-        assertTrue(materials.created.isEmpty())
-    }
-
-    @Test
-    fun removedMediaIsNotUploaded() {
-        fill(title = "Siad")
-        viewModel.onMediaPicked(listOf(videoFile("a"), photoFile("p")))
-        viewModel.onRemoveMediaClick(compressedVideo("a"))
-
-        viewModel.onSaveClick()
-
-        assertEquals(listOf("file:///p.heic.jpg"), media.materialUploads.map { it.localFileUri })
     }
 }

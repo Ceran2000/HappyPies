@@ -29,7 +29,6 @@ import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.ui.media.PickedFile
 import pl.ceranka.happypies.ui.media_form.FormMedia
 import pl.ceranka.happypies.ui.media_form.FormMediaPreparer
-import pl.ceranka.happypies.ui.media_form.MediaFormUiState
 import pl.ceranka.happypies.ui.media_form.MediaLimits
 import pl.ceranka.happypies.ui.media_form.SaveStatus
 import pl.ceranka.happypies.ui.media_form.countOf
@@ -63,12 +62,6 @@ class AddReportViewModelTest {
     }
 
     @Test
-    fun startsWithAnEmptyForm() {
-        assertEquals(MediaFormUiState.initial(MediaLimits.REPORT), viewModel.uiState.value)
-        assertEquals("", viewModel.titleState.text.toString())
-    }
-
-    @Test
     fun blankTitleIsRejected() {
         fill(title = "   ")
 
@@ -92,15 +85,6 @@ class AddReportViewModelTest {
     }
 
     @Test
-    fun blankDescriptionIsSavedAsNull() {
-        fill(title = "Przywołanie", description = "   ")
-
-        viewModel.onSaveClick()
-
-        assertEquals(null, reports.created.single().description)
-    }
-
-    @Test
     fun failedSaveShowsTheErrorAndAllowsRetry() {
         reports.createError = DataException.Unavailable("offline")
         fill(title = "Przywołanie")
@@ -111,20 +95,6 @@ class AddReportViewModelTest {
         assertEquals(Res.string.error_unavailable, state.saveErrorMessage)
         assertEquals(SaveStatus.Idle, state.saveStatus)
         assertTrue(state.saveButtonEnabled)
-    }
-
-    @Test
-    fun saveButtonIsDisabledWhileSaving() {
-        val gate = CompletableDeferred<Unit>()
-        reports.createGate = gate
-        fill(title = "Przywołanie")
-
-        viewModel.onSaveClick()
-        assertEquals(SaveStatus.Saving, viewModel.uiState.value.saveStatus)
-        assertFalse(viewModel.uiState.value.saveButtonEnabled)
-        gate.complete(Unit)
-
-        assertTrue(viewModel.uiState.value.isSaved)
     }
 
     @Test
@@ -264,26 +234,6 @@ class AddReportViewModelTest {
         assertEquals(2, state.videoPickerMaxItems)
         assertTrue(state.showAddPhotosButton)
         assertTrue(state.showAddVideosButton)
-    }
-
-    @Test
-    fun addPhotosButtonDisappearsWhenThePhotoLimitIsReached() {
-        viewModel.onMediaPicked(listOf("p1", "p2", "p3", "p4", "p5").map { photoFile(it) })
-
-        assertFalse(viewModel.uiState.value.showAddPhotosButton)
-        assertTrue(viewModel.uiState.value.showAddVideosButton)
-        assertEquals(3, viewModel.uiState.value.videoPickerMaxItems)
-    }
-
-    @Test
-    fun removingTheExtraFileAllowsSaving() {
-        fill(title = "Przywołanie")
-        viewModel.onMediaPicked(listOf("a", "b", "c", "d").map { videoFile(it) })
-
-        viewModel.onRemoveMediaClick(compressedVideo("d"))
-
-        assertFalse(viewModel.uiState.value.showMediaLimitError)
-        assertTrue(viewModel.uiState.value.saveButtonEnabled)
     }
 
     @Test

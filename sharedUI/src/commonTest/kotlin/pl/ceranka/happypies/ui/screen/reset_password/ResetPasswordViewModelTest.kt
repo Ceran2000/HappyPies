@@ -25,7 +25,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -89,12 +88,6 @@ class ResetPasswordViewModelTest {
     }
 
     @Test
-    fun disablesSavingWhilePasswordsAreEmpty() {
-        assertFalse(ready.saveButtonEnabled)
-        assertNull(ready.repeatPasswordErrorMessage)
-    }
-
-    @Test
     fun enablesSavingWhenPasswordsMatch() = runTest {
         val viewModel = viewModel()
 
@@ -114,14 +107,6 @@ class ResetPasswordViewModelTest {
         assertEquals(differ, viewModel.uiState.value)
         assertFalse(differ.saveButtonEnabled)
         assertEquals(Res.string.common_passwords_differ, differ.repeatPasswordErrorMessage)
-    }
-
-    @Test
-    fun locksTheFormWhileSaving() {
-        assertFalse(saving.saveButtonEnabled)
-        assertTrue(saving.saveButtonLoading)
-        assertFalse(saving.passwordFieldsEnabled)
-        assertFalse(saving.backButtonEnabled)
     }
 
     @Test

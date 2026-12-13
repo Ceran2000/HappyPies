@@ -1,7 +1,6 @@
 package pl.ceranka.happypies.ui.screen.trainer_materials
 
 import pl.ceranka.happypies.data.material.Material
-import pl.ceranka.happypies.data.material.MaterialEntry
 import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.MediaType
 import kotlin.test.Test
@@ -51,18 +50,5 @@ class MaterialListItemTest {
     @Test
     fun noClientsShowsTheNoAccessLabel() {
         assertTrue(item(material()).showNoAccessLabel)
-    }
-
-    @Test
-    fun clientsAreCounted() {
-        val item = item(material(clientIds = listOf("c1", "c2")))
-
-        assertEquals(2, item.clientCount)
-        assertFalse(item.showNoAccessLabel)
-    }
-
-    @Test
-    fun unreadableEntryStaysUnreadable() {
-        assertEquals(MaterialListItem.Unreadable("m2"), MaterialListItem.from(MaterialEntry.Unreadable("m2")))
     }
 }

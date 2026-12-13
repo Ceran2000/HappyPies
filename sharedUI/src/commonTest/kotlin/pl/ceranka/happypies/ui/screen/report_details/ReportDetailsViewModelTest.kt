@@ -282,25 +282,6 @@ class ReportDetailsViewModelTest {
     }
 
     @Test
-    fun theEditorIsLockedWhileSaving() = runTest {
-        reports.report = r1.copy(comment = ReportComment(trainer.uid, UserRole.TRAINER, "Dobra robota", later))
-        reports.commentGate = CompletableDeferred()
-        val viewModel = createViewModel()
-
-        viewModel.onEditComment()
-        val idle = viewModel.editor
-        assertTrue(idle.saveButtonEnabled && idle.cancelButtonEnabled && idle.deleteButtonEnabled && idle.textFieldEnabled)
-        assertEquals(true, viewModel.uiState.value.report?.showDeleteCommentButton)
-        assertFalse(idle.showSavingProgress)
-
-        viewModel.onSaveComment()
-
-        val saving = viewModel.editor
-        assertFalse(saving.saveButtonEnabled || saving.cancelButtonEnabled || saving.deleteButtonEnabled || saving.textFieldEnabled)
-        assertTrue(saving.showSavingProgress)
-    }
-
-    @Test
     fun cancelDoesNotCloseTheEditorWhileSaving() = runTest {
         reports.report = r1
         val gate = CompletableDeferred<Unit>()

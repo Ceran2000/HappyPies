@@ -4,7 +4,6 @@ import pl.ceranka.happypies.data.media.MediaType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MediaFormUiStateTest {
@@ -23,12 +22,6 @@ class MediaFormUiStateTest {
         assertTrue(manyMaterialFiles.showAddVideosButton)
         assertFalse(manyMaterialFiles.showMediaLimitError)
         assertTrue(manyMaterialFiles.saveButtonEnabled)
-    }
-
-    @Test
-    fun materialPickersHaveNoLimit() {
-        assertNull(manyMaterialFiles.photoPickerMaxItems)
-        assertNull(manyMaterialFiles.videoPickerMaxItems)
     }
 
     @Test

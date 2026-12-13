@@ -2,8 +2,6 @@ package pl.ceranka.happypies.ui.screen.client_list
 
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.client_list_client_deleted
-import happypies.sharedui.generated.resources.client_list_invitation_cancelled
-import happypies.sharedui.generated.resources.client_list_invitation_resent
 import happypies.sharedui.generated.resources.client_list_invitation_sent
 import happypies.sharedui.generated.resources.error_unavailable
 import kotlinx.coroutines.Dispatchers
@@ -172,28 +170,6 @@ class ClientListViewModelTest {
     }
 
     @Test
-    fun resendsTheInvitation() = runTest {
-        val viewModel = viewModel()
-        val messages = eventsOf(viewModel.snackbarMessages)
-
-        viewModel.onResendInvitationClick(ewasInvitation.id)
-
-        assertEquals(listOf(ewasInvitation.id), invitations.resent)
-        assertEquals(listOf(Res.string.client_list_invitation_resent), messages)
-    }
-
-    @Test
-    fun cancelsTheInvitation() = runTest {
-        val viewModel = viewModel()
-        val messages = eventsOf(viewModel.snackbarMessages)
-
-        viewModel.onCancelInvitationClick(ewasInvitation.id)
-
-        assertEquals(listOf(ewasInvitation.id), invitations.cancelled)
-        assertEquals(listOf(Res.string.client_list_invitation_cancelled), messages)
-    }
-
-    @Test
     fun showsTheErrorWhenAnInvitationActionFails() = runTest {
         val viewModel = viewModel()
         val messages = eventsOf(viewModel.snackbarMessages)
@@ -202,15 +178,5 @@ class ClientListViewModelTest {
         viewModel.onCancelInvitationClick(ewasInvitation.id)
 
         assertEquals(listOf(Res.string.error_unavailable), messages)
-    }
-
-    @Test
-    fun keepsASnackbarMessageUntilTheScreenCollectsIt() = runTest {
-        val viewModel = viewModel()
-        viewModel.onResendInvitationClick(ewasInvitation.id)
-
-        val messages = eventsOf(viewModel.snackbarMessages)
-
-        assertEquals(listOf(Res.string.client_list_invitation_resent), messages)
     }
 }

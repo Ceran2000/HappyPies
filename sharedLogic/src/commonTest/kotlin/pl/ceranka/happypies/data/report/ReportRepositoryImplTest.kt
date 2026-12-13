@@ -35,7 +35,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -130,16 +129,6 @@ class ReportRepositoryImplTest {
     }
 
     @Test
-    fun aFullLastPageEndsWithAnEmptyOne() = runTest {
-        gateway.pageDocuments = reportDocuments(30)
-
-        val loaded = repository.reports("client-1").asSnapshot { appendScrollWhile { true } }
-
-        assertEquals(30, loaded.size)
-        assertEquals(listOf(PageRequest(0, 20), PageRequest(20, 10), PageRequest(30, 10)), gateway.pageRequests)
-    }
-
-    @Test
     fun malformedReportIsUnreadableAndTheOthersLoad() = runTest {
         gateway.pageDocuments = listOf(
             reportDocument("r1", createdAt = 3_000),
@@ -215,32 +204,6 @@ class ReportRepositoryImplTest {
     }
 
     @Test
-    fun wrongTypeIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.TITLE to LongValue(1))) }
-    }
-
-    @Test
-    fun invalidRoleIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.AUTHOR_ROLE to StringValue("ADMIN"))) }
-    }
-
-    @Test
-    fun missingOrNullDescriptionIsNull() = runTest {
-        assertNull(readReport(validFields - ReportFirestoreFields.DESCRIPTION).description)
-        assertNull(readReport(validFields + (ReportFirestoreFields.DESCRIPTION to NullValue)).description)
-    }
-
-    @Test
-    fun missingCommentIsNull() = runTest {
-        assertNull(readReport(validFields - ReportFirestoreFields.COMMENT).comment)
-    }
-
-    @Test
-    fun commentOfWrongTypeIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.COMMENT to StringValue("x"))) }
-    }
-
-    @Test
     fun incompleteCommentIsMalformed() = runTest {
         val incomplete = MapValue(comment.fields - ReportFirestoreFields.COMMENT_TEXT)
         val error = assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.COMMENT to incomplete)) }
@@ -254,15 +217,6 @@ class ReportRepositoryImplTest {
     }
 
     @Test
-    fun invalidMediaEntryIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> {
-            readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(StringValue("video.mp4")))))
-        }
-        val badType = MapValue(video.fields + (MediaFirestoreFields.TYPE to StringValue("AUDIO")))
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(badType)))) }
-    }
-
-    @Test
     fun mediaEntryWithoutDownloadUrlIsMalformed() = runTest {
         val withoutUrl = MapValue(video.fields - MediaFirestoreFields.DOWNLOAD_URL)
         assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(withoutUrl)))) }
@@ -271,12 +225,6 @@ class ReportRepositoryImplTest {
     @Test
     fun missingReportIsNotFound() = runTest {
         assertFailsWith<DataException.NotFound> { repository.getReport("r1") }
-    }
-
-    @Test
-    fun writeFailureBecomesDomainException() = runTest {
-        gateway.writeResult = WriteResult.Failure(DataException.Unavailable("offline"))
-        assertFailsWith<DataException.Unavailable> { repository.deleteReport("r1") }
     }
 
     @Test

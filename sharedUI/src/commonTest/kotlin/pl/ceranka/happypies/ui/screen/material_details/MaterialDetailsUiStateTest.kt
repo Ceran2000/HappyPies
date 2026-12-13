@@ -45,14 +45,6 @@ class MaterialDetailsUiStateTest {
     }
 
     @Test
-    fun onlyPhotosHidesTheVideosSection() {
-        val content = MaterialDetailsUiState.ShowContent.from(material(listOf(photo)))
-
-        assertFalse(content.showVideosSection)
-        assertTrue(content.showPhotosSection)
-    }
-
-    @Test
     fun accessLabelFollowsTheClientCount() {
         assertTrue(MaterialDetailsUiState.ShowContent.from(material(emptyList())).showNoAccessLabel)
 

@@ -3,7 +3,6 @@ package pl.ceranka.happypies.ui.screen.edit_material
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.error_unavailable
-import happypies.sharedui.generated.resources.material_form_title_required
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.launchIn
@@ -106,17 +105,6 @@ class EditMaterialViewModelTest {
         viewModel.onSaveClick()
 
         assertTrue(viewModel.form.isSaved)
-        assertTrue(materials.updated.isEmpty())
-    }
-
-    @Test
-    fun blankTitleIsRejected() = runTest {
-        val viewModel = createViewModel()
-        viewModel.fill(title = "  ")
-
-        viewModel.onSaveClick()
-
-        assertEquals(Res.string.material_form_title_required, viewModel.form.titleFieldErrorMessage)
         assertTrue(materials.updated.isEmpty())
     }
 

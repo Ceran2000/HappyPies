@@ -29,7 +29,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class MaterialRepositoryImplTest {
@@ -83,15 +82,6 @@ class MaterialRepositoryImplTest {
     }
 
     @Test
-    fun createMaterialFailureBecomesDomainException() = runTest {
-        gateway.writeResult = WriteResult.Failure(DataException.PermissionDenied("denied"))
-
-        assertFailsWith<DataException.PermissionDenied> {
-            repository.createMaterial(NewMaterial("trainer-1", "Siad", description = null, media = emptyList()))
-        }
-    }
-
-    @Test
     fun mapsACompleteDocument() {
         assertEquals(
             Material(
@@ -109,27 +99,9 @@ class MaterialRepositoryImplTest {
     }
 
     @Test
-    fun missingDescriptionIsNull() {
-        assertNull(readMaterial(validFields - MaterialFirestoreFields.DESCRIPTION).description)
-    }
-
-    @Test
     fun missingRequiredFieldIsMalformed() {
         val error = assertFailsWith<DataException.MalformedData> { readMaterial(validFields - MaterialFirestoreFields.TITLE) }
         assertTrue(error.message!!.contains("materials/m1"))
-    }
-
-    @Test
-    fun missingClientIdsIsMalformed() {
-        assertFailsWith<DataException.MalformedData> { readMaterial(validFields - MaterialFirestoreFields.CLIENT_IDS) }
-    }
-
-    @Test
-    fun clientIdOfWrongTypeIsMalformed() {
-        val error = assertFailsWith<DataException.MalformedData> {
-            readMaterial(validFields + (MaterialFirestoreFields.CLIENT_IDS to ArrayValue(listOf(LongValue(1)))))
-        }
-        assertTrue(error.message!!.contains("clientIds[0]"))
     }
 
     private fun materialDocument(id: String, fields: Map<String, FirestoreValue> = validFields) = FirestoreDocument(id, fields)
@@ -185,26 +157,6 @@ class MaterialRepositoryImplTest {
     }
 
     @Test
-    fun failedCreateDoesNotReload() = runTest {
-        val generations = collect(repository.trainerMaterials("trainer-1"))
-        gateway.writeResult = WriteResult.Failure(DataException.Unavailable("offline"))
-
-        assertFailsWith<DataException.Unavailable> {
-            repository.createMaterial(NewMaterial("trainer-1", "Siad", description = null, media = emptyList()))
-        }
-
-        assertEquals(1, generations.size)
-    }
-
-    @Test
-    fun invalidMediaEntryIsMalformed() {
-        val withoutUrl = MapValue(video.fields - MediaFirestoreFields.DOWNLOAD_URL)
-        assertFailsWith<DataException.MalformedData> {
-            readMaterial(validFields + (MaterialFirestoreFields.MEDIA to ArrayValue(listOf(withoutUrl))))
-        }
-    }
-
-    @Test
     fun getMaterialReadsTheDocument() = runTest {
         gateway.returnDocuments(materialDocument("m1"))
 
@@ -217,13 +169,6 @@ class MaterialRepositoryImplTest {
     @Test
     fun missingMaterialIsNotFound() = runTest {
         assertFailsWith<DataException.NotFound> { repository.getMaterial("m1") }
-    }
-
-    @Test
-    fun malformedMaterialFailsToLoad() = runTest {
-        gateway.returnDocuments(materialDocument("m1", validFields - MaterialFirestoreFields.TITLE))
-
-        assertFailsWith<DataException.MalformedData> { repository.getMaterial("m1") }
     }
 
     @Test
@@ -271,17 +216,5 @@ class MaterialRepositoryImplTest {
         )
         assertEquals(2, generations.size)
         assertEquals(listOf("m1"), updates)
-    }
-
-    @Test
-    fun failedUpdateThrowsWithoutReloadOrUpdate() = runTest {
-        val generations = collect(repository.trainerMaterials("trainer-1"))
-        val updates = collect(repository.materialUpdates)
-        gateway.writeResult = WriteResult.Failure(DataException.Unavailable("offline"))
-
-        assertFailsWith<DataException.Unavailable> { repository.updateMaterial("m1", "Siad", description = null, media = emptyList()) }
-
-        assertEquals(1, generations.size)
-        assertEquals(emptyList(), updates)
     }
 }

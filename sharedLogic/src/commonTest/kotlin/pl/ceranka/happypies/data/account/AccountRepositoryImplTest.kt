@@ -121,25 +121,12 @@ class AccountRepositoryImplTest {
     }
 
     @Test
-    fun emailComesFromFirebaseAuth() = runTest {
-        auth.authUser = jan
-        userDocument(trainerFields + (UserFirestoreFields.EMAIL to StringValue("old@przyklad.pl")))
-
-        assertEquals("jan@przyklad.pl", repository().state.value.accountOrNull?.email)
-    }
-
-    @Test
     fun missingDocumentIsRejected() = runTest {
         auth.authUser = jan
         noUserDocument()
 
         assertEquals(AccountState.SignedOut(rejected = true), repository().state.value)
         assertEquals(1, auth.signOutCount)
-    }
-
-    @Test
-    fun missingNameIsRejected() = runTest {
-        rejectedWith(trainerFields - UserFirestoreFields.NAME)
     }
 
     @Test

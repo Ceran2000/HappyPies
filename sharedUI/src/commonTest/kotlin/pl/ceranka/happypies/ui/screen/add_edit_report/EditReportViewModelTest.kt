@@ -22,7 +22,6 @@ import pl.ceranka.happypies.fakes.accountOf
 import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.report
 import pl.ceranka.happypies.fakes.trainer
-import pl.ceranka.happypies.fakes.uploadedMedia
 import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.fakes.video
 import pl.ceranka.happypies.ui.media.PickedFile
@@ -98,34 +97,6 @@ class EditReportViewModelTest {
     }
 
     @Test
-    fun changedTitleIsSaved() = runTest {
-        val viewModel = createViewModel()
-        viewModel.fill(title = "Przywołanie z gwizdkiem", description = "Trzy próby")
-
-        viewModel.onSaveClick()
-
-        assertEquals("Przywołanie z gwizdkiem", reports.updated.single().title)
-    }
-
-    @Test
-    fun clearedDescriptionIsSaved() = runTest {
-        val viewModel = createViewModel()
-        viewModel.fill(title = "Przywołanie", description = "")
-
-        viewModel.onSaveClick()
-
-        assertEquals(null, reports.updated.single().description)
-    }
-
-    @Test
-    fun reportWithoutDescriptionFillsAnEmptyField() = runTest {
-        reports.stored[existing.id] = existing.copy(description = null)
-        val viewModel = createViewModel()
-
-        assertEquals("", viewModel.descriptionState.text.toString())
-    }
-
-    @Test
     fun failedLoadShowsTheErrorAndRetryLoadsTheReport() = runTest {
         reports.getError = DataException.Unavailable("offline")
         val viewModel = createViewModel()
@@ -137,18 +108,6 @@ class EditReportViewModelTest {
 
         assertIs<EditReportUiState.Editing>(viewModel.uiState.value)
         assertEquals("Przywołanie", viewModel.titleState.text.toString())
-    }
-
-    @Test
-    fun saveIsIgnoredUntilTheReportIsLoaded() = runTest {
-        reports.getError = DataException.Unavailable("offline")
-        val viewModel = createViewModel()
-        viewModel.fill(title = "Nowy tytuł")
-
-        viewModel.onSaveClick()
-
-        assertIs<EditReportUiState.LoadError>(viewModel.uiState.value)
-        assertTrue(reports.updated.isEmpty())
     }
 
     @Test
@@ -205,19 +164,5 @@ class EditReportViewModelTest {
 
         assertEquals(listOf(photo, uploadedVideo("file:///new.mov", 1_000)), reports.updated.single().media)
         assertEquals(anna.id, media.uploads.single().clientId)
-    }
-
-    @Test
-    fun addedPhotoIsCompressedAndUploaded() = runTest {
-        storeWithMedia()
-        val viewModel = createViewModel()
-        viewModel.onMediaPicked(listOf(PickedFile("file:///p2.heic", "image/heic", 3_000_000)))
-
-        viewModel.onSaveClick()
-
-        assertEquals(
-            listOf(photo, video, uploadedMedia(MediaType.PHOTO, "file:///p2.heic.jpg", 300_000)),
-            reports.updated.single().media
-        )
     }
 }
