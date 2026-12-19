@@ -11,6 +11,7 @@ import pl.ceranka.happypies.ui.screen.add_edit_report.EditReportViewModel
 import pl.ceranka.happypies.ui.screen.add_material.AddMaterialViewModel
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsViewModel
 import pl.ceranka.happypies.ui.screen.client_home.ClientHomeViewModel
+import pl.ceranka.happypies.ui.screen.client_profile.ClientProfileViewModel
 import pl.ceranka.happypies.ui.screen.client_list.ClientListViewModel
 import pl.ceranka.happypies.ui.screen.client_material_details.ClientMaterialDetailsViewModel
 import pl.ceranka.happypies.ui.screen.client_materials.ClientMaterialsViewModel
@@ -38,6 +39,7 @@ val viewModelModule = module {
     viewModel { params -> ResetPasswordViewModel(get(), code = params.get()) }
     viewModel { params -> ClientDetailsViewModel(get(), get(), get(), clientId = params.get()) }
     viewModel { params -> ClientHomeViewModel(get(), get(), get(), get(), clientId = params.get()) }
+    viewModel { params -> ClientProfileViewModel(get(), get(), clientId = params.get()) }
     viewModel { (clientId: String, reportId: String) -> ReportDetailsViewModel(get(), get(), get(), get(), clientId, reportId) }
     viewModel { params -> AddReportViewModel(get(), get(), get(), get(), clientId = params.get()) }
     viewModel { AddMaterialViewModel(get(), get(), get(), get(), get()) }
