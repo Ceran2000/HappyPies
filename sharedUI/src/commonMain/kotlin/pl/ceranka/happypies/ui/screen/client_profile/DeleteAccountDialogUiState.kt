@@ -1,4 +1,4 @@
-package pl.ceranka.happypies.ui.screen.client_home
+package pl.ceranka.happypies.ui.screen.client_profile
 
 data class DeleteAccountDialogUiState(val status: AccountDeletionStatus) {
     val showDialog: Boolean get() = status != AccountDeletionStatus.IDLE

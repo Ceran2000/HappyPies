@@ -37,6 +37,8 @@ import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.TrainerRepository
 import pl.ceranka.happypies.ui.feature.report.ReportListItem
 import pl.ceranka.happypies.ui.feature.report.reportListItems
+import pl.ceranka.happypies.ui.screen.client_profile.AccountDeletionStatus
+import pl.ceranka.happypies.ui.screen.client_profile.DeleteAccountDialogUiState
 import pl.ceranka.happypies.ui.util.toUserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)

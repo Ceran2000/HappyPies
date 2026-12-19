@@ -29,6 +29,8 @@ import pl.ceranka.happypies.fakes.eventsOf
 import pl.ceranka.happypies.fakes.report
 import pl.ceranka.happypies.fakes.trainer
 import pl.ceranka.happypies.ui.feature.report.ReportListItem
+import pl.ceranka.happypies.ui.screen.client_profile.AccountDeletionStatus
+import pl.ceranka.happypies.ui.screen.client_profile.DeleteAccountDialogUiState
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test

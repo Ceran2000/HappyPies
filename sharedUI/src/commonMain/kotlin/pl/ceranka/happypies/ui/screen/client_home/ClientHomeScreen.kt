@@ -67,6 +67,7 @@ import pl.ceranka.happypies.ui.component.paging.EmptyListCard
 import pl.ceranka.happypies.ui.component.paging.PagingLazyColumn
 import pl.ceranka.happypies.ui.feature.report.ReportListItem
 import pl.ceranka.happypies.ui.feature.report.reportItems
+import pl.ceranka.happypies.ui.screen.client_profile.DeleteAccountDialogUiState
 import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable

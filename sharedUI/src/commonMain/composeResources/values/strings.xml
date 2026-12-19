@@ -132,6 +132,10 @@
     <string name="client_home_empty_message">Po treningu dodaj raport z opisem, zdjęciem albo filmem. Trener go zobaczy i skomentuje.</string>
     <!-- [/ClientHome] -->
 
+    <!-- [ClientProfile] -->
+    <string name="client_profile_dog_name_required">Podaj imię psa</string>
+    <!-- [/ClientProfile] -->
+
     <!-- [ClientDetails] -->
     <string name="client_details_dogs">Psy</string>
     <string name="client_details_no_dogs">Brak psów</string>
