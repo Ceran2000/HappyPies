@@ -133,7 +133,17 @@
     <!-- [/ClientHome] -->
 
     <!-- [ClientProfile] -->
+    <string name="client_profile_title">Profil</string>
+    <string name="client_profile_dogs_title">Twoje psy</string>
+    <string name="client_profile_dog_name_label">Imię</string>
+    <string name="client_profile_dog_breed_label">Rasa</string>
     <string name="client_profile_dog_name_required">Podaj imię psa</string>
+    <string name="client_profile_remove_dog">Usuń psa</string>
+    <string name="client_profile_add_dog">Dodaj psa</string>
+    <string name="client_profile_dogs_hint">Trener widzi tę listę w Twoim profilu. Nie wpływa na raporty.</string>
+    <string name="client_profile_delete_account">Usuń konto</string>
+    <string name="client_profile_delete_account_title">Usunąć konto?</string>
+    <string name="client_profile_delete_account_message">Usuniemy Twoje konto oraz wszystkie raporty, zdjęcia i filmy. Tej operacji nie można cofnąć.</string>
     <!-- [/ClientProfile] -->
 
     <!-- [ClientDetails] -->
