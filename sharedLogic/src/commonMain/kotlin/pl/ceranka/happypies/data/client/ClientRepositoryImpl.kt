@@ -10,7 +10,10 @@ import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.DocumentReader
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreGateway
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ArrayValue
+import pl.ceranka.happypies.firebase.firestore.FirestoreValue.MapValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
+import pl.ceranka.happypies.firebase.firestore.documentIdOrThrow
 import pl.ceranka.happypies.firebase.firestore.documentOrThrow
 import pl.ceranka.happypies.firebase.firestore.documentsOrThrow
 import pl.ceranka.happypies.firebase.functions.FunctionCallResult
@@ -26,6 +29,9 @@ class ClientRepositoryImpl(
 
     private val deleted = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     override val clientDeletions: Flow<Unit> = deleted
+
+    private val updated = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val clientUpdates: Flow<Unit> = updated
 
     override suspend fun getClients(trainerId: String): List<Client> {
         val query = CollectionQuery(
@@ -44,6 +50,19 @@ class ClientRepositoryImpl(
             throw DataException.NotFound("User $clientId is not a client")
         }
         return document.toClient()
+    }
+
+    override suspend fun updateDogs(clientId: String, dogs: List<Dog>) {
+        val value = ArrayValue(dogs.map {
+            MapValue(
+                mapOf(
+                    Fields.DOG_NAME to StringValue(it.name),
+                    Fields.DOG_BREED to StringValue(it.breed)
+                )
+            )
+        })
+        gateway.update(Fields.COLLECTION, clientId, mapOf(Fields.DOGS to value)).documentIdOrThrow()
+        updated.tryEmit(Unit)
     }
 
     override suspend fun delete(clientId: String) {

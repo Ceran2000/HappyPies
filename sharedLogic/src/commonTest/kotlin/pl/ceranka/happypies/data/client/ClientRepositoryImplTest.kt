@@ -79,6 +79,21 @@ class ClientRepositoryImplTest {
     }
 
     @Test
+    fun updateDogsWritesOnlyTheDogsAndAnnouncesTheUpdate() = runTest {
+        val updates = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.clientUpdates.collect { updates += it } }
+
+        repository.updateDogs("client-1", listOf(Dog("Bala", "border collie"), Dog("Rex", "")))
+
+        val write = gateway.writes.single()
+        assertEquals("update", write.operation)
+        assertEquals("users" to "client-1", write.collection to write.id)
+        val rex = MapValue(mapOf(UserFirestoreFields.DOG_NAME to StringValue("Rex"), UserFirestoreFields.DOG_BREED to StringValue("")))
+        assertEquals(mapOf(UserFirestoreFields.DOGS to ArrayValue(listOf(bala, rex))), write.fields)
+        assertEquals(listOf(Unit), updates)
+    }
+
+    @Test
     fun deleteCallsTheFunctionWithTheClientIdAndSignalsTheDeletion() = runTest {
         val deletions = mutableListOf<Unit>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repository.clientDeletions.collect { deletions += it } }

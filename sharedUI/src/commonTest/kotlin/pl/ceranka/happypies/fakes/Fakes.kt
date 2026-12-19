@@ -166,6 +166,14 @@ class FakeClientRepository(var client: Client = anna) : ClientRepository {
         return client
     }
 
+    override val clientUpdates = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val updatedDogs = mutableListOf<List<Dog>>()
+
+    override suspend fun updateDogs(clientId: String, dogs: List<Dog>) {
+        updatedDogs += dogs
+        clientUpdates.emit(Unit)
+    }
+
     override val clientDeletions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val deleted = mutableListOf<String>()
     var deleteError: Exception? = null
