@@ -3,7 +3,6 @@ package pl.ceranka.happypies.ui.screen.client_profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -16,15 +15,17 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -51,14 +52,12 @@ import happypies.sharedui.generated.resources.client_profile_delete_account_mess
 import happypies.sharedui.generated.resources.client_profile_delete_account_title
 import happypies.sharedui.generated.resources.client_profile_dog_breed_label
 import happypies.sharedui.generated.resources.client_profile_dog_name_label
-import happypies.sharedui.generated.resources.client_profile_dogs_hint
 import happypies.sharedui.generated.resources.client_profile_dogs_title
 import happypies.sharedui.generated.resources.client_profile_remove_dog
 import happypies.sharedui.generated.resources.client_profile_title
 import happypies.sharedui.generated.resources.common_cancel
 import happypies.sharedui.generated.resources.common_delete
 import happypies.sharedui.generated.resources.common_logout
-import happypies.sharedui.generated.resources.common_logout_description
 import happypies.sharedui.generated.resources.common_logout_dialog_title
 import happypies.sharedui.generated.resources.common_save
 import org.jetbrains.compose.resources.StringResource
@@ -71,7 +70,6 @@ import pl.ceranka.happypies.ui.component.HappyPiesAppBar
 import pl.ceranka.happypies.ui.component.InitialsAvatar
 import pl.ceranka.happypies.ui.component.SectionLabel
 import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
-import pl.ceranka.happypies.ui.component.dashedBorder
 import pl.ceranka.happypies.ui.component.filledFieldColors
 import pl.ceranka.happypies.ui.util.EventEffect
 import pl.ceranka.happypies.ui.util.SnackbarEffect
@@ -107,15 +105,14 @@ fun ClientProfileScreen(clientId: String, onClose: () -> Unit, onLogoutClick: ()
         is ClientProfileUiState.ShowContent -> ClientProfileLayout(
             snackbarHostState = snackbarHostState,
             onBackClick = onClose,
-            actions = { SaveAction(showProgress = state.showSaveProgress, enabled = state.saveButtonEnabled, onClick = viewModel::onSaveClick) }
+            actions = { SaveAction(showProgress = state.showSaveProgress, enabled = state.saveButtonEnabled, onClick = viewModel::onSaveClick) },
+            bottomBar = { AccountActions(onLogoutClick = onLogoutClick, onDeleteAccountClick = viewModel::onDeleteAccountClick) }
         ) {
             ProfileContent(
                 content = state,
                 clientId = clientId,
                 onAddDogClick = viewModel::onAddDogClick,
-                onRemoveDogClick = viewModel::onRemoveDogClick,
-                onLogoutClick = onLogoutClick,
-                onDeleteAccountClick = viewModel::onDeleteAccountClick
+                onRemoveDogClick = viewModel::onRemoveDogClick
             )
         }
     }
@@ -126,6 +123,7 @@ private fun ClientProfileLayout(
     snackbarHostState: SnackbarHostState,
     onBackClick: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
+    bottomBar: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit
 ) {
     SignedInScreenScaffold(
@@ -136,6 +134,7 @@ private fun ClientProfileLayout(
                 actions = actions
             )
         },
+        bottomBar = bottomBar,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         Column(
@@ -157,7 +156,7 @@ private fun SaveAction(showProgress: Boolean, enabled: Boolean, onClick: () -> U
         CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(horizontal = 16.dp).size(24.dp))
     } else {
         TextButton(onClick = onClick, enabled = enabled) {
-            Text(stringResource(Res.string.common_save))
+            Text(stringResource(Res.string.common_save).uppercase())
         }
     }
 }
@@ -167,9 +166,7 @@ private fun ProfileContent(
     content: ClientProfileUiState.ShowContent,
     clientId: String,
     onAddDogClick: () -> Unit,
-    onRemoveDogClick: (key: Long) -> Unit,
-    onLogoutClick: () -> Unit,
-    onDeleteAccountClick: () -> Unit
+    onRemoveDogClick: (key: Long) -> Unit
 ) {
     ProfileCard(name = content.name, email = content.email, clientId = clientId)
     SectionLabel(Res.string.client_profile_dogs_title)
@@ -179,15 +176,15 @@ private fun ProfileContent(
         }
     }
     AddDogButton(onClick = onAddDogClick)
-    Text(
-        text = stringResource(Res.string.client_profile_dogs_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    Spacer(Modifier.size(8.dp))
-    LogoutButton(onLogoutClick = onLogoutClick)
-    TextButton(onClick = onDeleteAccountClick, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(Res.string.client_profile_delete_account), color = MaterialTheme.colorScheme.error)
+}
+
+@Composable
+private fun AccountActions(onLogoutClick: () -> Unit, onDeleteAccountClick: () -> Unit) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        LogoutButton(onLogoutClick = onLogoutClick)
+        TextButton(onClick = onDeleteAccountClick, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(Res.string.client_profile_delete_account), color = MaterialTheme.colorScheme.error)
+        }
     }
 }
 
@@ -239,14 +236,10 @@ private fun DogRowFields(row: DogRow, nameErrorMessage: StringResource?, onRemov
 
 @Composable
 private fun AddDogButton(onClick: () -> Unit) {
-    TextButton(
-        onClick = onClick,
-        contentPadding = PaddingValues(vertical = 14.dp),
-        modifier = Modifier.fillMaxWidth().dashedBorder(MaterialTheme.colorScheme.outline, cornerRadius = 26.dp)
-    ) {
-        Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-        Spacer(Modifier.size(8.dp))
-        Text(stringResource(Res.string.client_profile_add_dog), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+    TextButton(onClick = onClick, contentPadding = ButtonDefaults.TextButtonWithIconContentPadding) {
+        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(stringResource(Res.string.client_profile_add_dog))
     }
 }
 
@@ -272,8 +265,14 @@ private fun LogoutButton(onLogoutClick: () -> Unit) {
             }
         )
     }
-    OutlinedButton(onClick = { showLogoutDialog = true }, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(Res.string.common_logout_description))
+    FilledTonalButton(
+        onClick = { showLogoutDialog = true },
+        contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+        Text(stringResource(Res.string.common_logout))
     }
 }
 
