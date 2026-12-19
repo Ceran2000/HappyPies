@@ -11,12 +11,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,36 +18,24 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import happypies.sharedui.generated.resources.Res
-import happypies.sharedui.generated.resources.client_home_account_menu
-import happypies.sharedui.generated.resources.client_home_delete_account
-import happypies.sharedui.generated.resources.client_home_delete_account_message
-import happypies.sharedui.generated.resources.client_home_delete_account_title
 import happypies.sharedui.generated.resources.client_home_empty_message
 import happypies.sharedui.generated.resources.client_home_empty_title
 import happypies.sharedui.generated.resources.client_home_reports_title
 import happypies.sharedui.generated.resources.client_home_trainer
-import happypies.sharedui.generated.resources.common_cancel
-import happypies.sharedui.generated.resources.common_delete
+import happypies.sharedui.generated.resources.client_profile_title
 import happypies.sharedui.generated.resources.common_greeting
-import happypies.sharedui.generated.resources.common_logout
-import happypies.sharedui.generated.resources.common_logout_dialog_title
 import happypies.sharedui.generated.resources.common_new_report
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -74,11 +56,10 @@ fun ClientHomeScreen(
     clientId: String,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
-    onLogout: () -> Unit
+    onProfileClick: () -> Unit
 ) {
     val viewModel = koinViewModel<ClientHomeViewModel> { parametersOf(clientId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val deleteAccountDialogState by viewModel.deleteAccountDialogState.collectAsStateWithLifecycle()
     val reports = viewModel.reports.collectAsLazyPagingItems()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -86,64 +67,25 @@ fun ClientHomeScreen(
 
     ClientHomeContent(
         uiState = uiState,
-        deleteAccountDialogState = deleteAccountDialogState,
         reports = reports,
         snackbarHostState = snackbarHostState,
         onAddReport = onAddReport,
         onReportClick = onReportClick,
-        onLogout = onLogout,
-        onRetry = viewModel::onRetry,
-        onDeleteAccountClick = viewModel::onDeleteAccountClick,
-        onDeleteAccountDismiss = viewModel::onDeleteAccountDismiss,
-        onDeleteAccountConfirmClick = viewModel::onDeleteAccountConfirmClick
+        onProfileClick = onProfileClick,
+        onRetry = viewModel::onRetry
     )
 }
 
 @Composable
 private fun ClientHomeContent(
     uiState: ClientHomeUiState,
-    deleteAccountDialogState: DeleteAccountDialogUiState,
     reports: LazyPagingItems<ReportListItem>,
     snackbarHostState: SnackbarHostState,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
-    onLogout: () -> Unit,
-    onRetry: () -> Unit,
-    onDeleteAccountClick: () -> Unit,
-    onDeleteAccountDismiss: () -> Unit,
-    onDeleteAccountConfirmClick: () -> Unit
+    onProfileClick: () -> Unit,
+    onRetry: () -> Unit
 ) {
-    var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
-    if (showLogoutDialog) {
-        AlertDialog(
-            onDismissRequest = { showLogoutDialog = false },
-            title = { Text(stringResource(Res.string.common_logout_dialog_title)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showLogoutDialog = false
-                    onLogout()
-                }) {
-                    Text(stringResource(Res.string.common_logout))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLogoutDialog = false }) {
-                    Text(stringResource(Res.string.common_cancel))
-                }
-            }
-        )
-    }
-
-    if (deleteAccountDialogState.showDialog) {
-        DeleteAccountDialog(
-            buttonsEnabled = deleteAccountDialogState.buttonsEnabled,
-            dismissible = deleteAccountDialogState.dismissible,
-            showProgress = deleteAccountDialogState.showProgress,
-            onDismiss = onDeleteAccountDismiss,
-            onConfirmClick = onDeleteAccountConfirmClick
-        )
-    }
-
     val content = uiState.showContentOrNull
 
     SignedInScreenScaffold(
@@ -151,7 +93,7 @@ private fun ClientHomeContent(
             HappyPiesAppBar(
                 title = {},
                 navigationIcon = null,
-                actions = { content?.let { AccountMenu(it.initials, onDeleteAccountClick = onDeleteAccountClick, onLogoutClick = { showLogoutDialog = true }) } }
+                actions = { content?.let { ProfileButton(it.initials, onClick = onProfileClick) } }
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -218,73 +160,22 @@ private fun Header(firstName: String?, dogNames: List<String>, trainerName: Stri
 }
 
 @Composable
-private fun AccountMenu(initials: String, onDeleteAccountClick: () -> Unit, onLogoutClick: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val menuDescription = stringResource(Res.string.client_home_account_menu)
-    Box {
-        Surface(
-            onClick = { expanded = true },
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            modifier = Modifier
-                .padding(horizontal = 4.dp)
-                .size(40.dp)
-                .clearAndSetSemantics { contentDescription = menuDescription }
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(text = initials, style = MaterialTheme.typography.labelLarge)
-            }
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.client_home_delete_account), color = MaterialTheme.colorScheme.error) },
-                leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-                onClick = {
-                    expanded = false
-                    onDeleteAccountClick()
-                }
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.common_logout)) },
-                leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onLogoutClick()
-                }
-            )
+private fun ProfileButton(initials: String, onClick: () -> Unit) {
+    val description = stringResource(Res.string.client_profile_title)
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+        modifier = Modifier
+            .padding(horizontal = 4.dp)
+            .size(40.dp)
+            .clearAndSetSemantics { contentDescription = description }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(text = initials, style = MaterialTheme.typography.labelLarge)
         }
     }
-}
-
-@Composable
-private fun DeleteAccountDialog(
-    buttonsEnabled: Boolean,
-    dismissible: Boolean,
-    showProgress: Boolean,
-    onDismiss: () -> Unit,
-    onConfirmClick: () -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = dismissible, dismissOnClickOutside = dismissible),
-        title = { Text(stringResource(Res.string.client_home_delete_account_title)) },
-        text = { Text(stringResource(Res.string.client_home_delete_account_message)) },
-        confirmButton = {
-            TextButton(onClick = onConfirmClick, enabled = buttonsEnabled) {
-                if (showProgress) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(stringResource(Res.string.common_delete), color = MaterialTheme.colorScheme.error)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = buttonsEnabled) {
-                Text(stringResource(Res.string.common_cancel))
-            }
-        }
-    )
 }
 
 @Composable

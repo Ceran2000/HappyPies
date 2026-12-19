@@ -45,6 +45,11 @@ sealed interface Route : NavKey {
     }
 
     @Serializable
+    data class ClientProfile(val clientId: String) : SignedIn {
+        override val showNavigationBar: Boolean get() = false
+    }
+
+    @Serializable
     data class ClientDetail(val clientId: String) : SignedIn {
         override val showNavigationBar: Boolean get() = true
     }

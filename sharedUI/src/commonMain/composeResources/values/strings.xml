@@ -125,12 +125,21 @@
     <string name="client_home_trainer">trener: %1$s</string>
     <string name="client_home_reports_title">Twoje raporty</string>
     <string name="client_home_empty_title">Nie masz jeszcze raportów</string>
-    <string name="client_home_account_menu">Menu konta</string>
-    <string name="client_home_delete_account">Usuń konto</string>
-    <string name="client_home_delete_account_title">Usunąć konto?</string>
-    <string name="client_home_delete_account_message">Usuniemy Twoje konto oraz wszystkie raporty, zdjęcia i filmy. Tej operacji nie można cofnąć.</string>
     <string name="client_home_empty_message">Po treningu dodaj raport z opisem, zdjęciem albo filmem. Trener go zobaczy i skomentuje.</string>
     <!-- [/ClientHome] -->
+
+    <!-- [ClientProfile] -->
+    <string name="client_profile_title">Profil</string>
+    <string name="client_profile_dogs_title">Twoje psy</string>
+    <string name="client_profile_dog_name_label">Imię</string>
+    <string name="client_profile_dog_breed_label">Rasa</string>
+    <string name="client_profile_dog_name_required">Podaj imię psa</string>
+    <string name="client_profile_remove_dog">Usuń psa</string>
+    <string name="client_profile_add_dog">Nowy pies</string>
+    <string name="client_profile_delete_account">Usuń konto</string>
+    <string name="client_profile_delete_account_title">Usunąć konto?</string>
+    <string name="client_profile_delete_account_message">Usuniemy Twoje konto oraz wszystkie raporty, zdjęcia i filmy. Tej operacji nie można cofnąć.</string>
+    <!-- [/ClientProfile] -->
 
     <!-- [ClientDetails] -->
     <string name="client_details_dogs">Psy</string>
