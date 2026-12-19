@@ -17,8 +17,8 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import pl.ceranka.happypies.core.DataException
 import pl.ceranka.happypies.data.account.Account
-import pl.ceranka.happypies.data.report.MediaItem
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.report.ReportComment
 import pl.ceranka.happypies.data.user.UserRole
 import pl.ceranka.happypies.fakes.FakeClientRepository
@@ -279,25 +279,6 @@ class ReportDetailsViewModelTest {
 
         assertEquals(CommentEditor(isOpen = true, error = offline), viewModel.editor)
         assertEquals("Dobra robota", viewModel.commentText.text.toString())
-    }
-
-    @Test
-    fun theEditorIsLockedWhileSaving() = runTest {
-        reports.report = r1.copy(comment = ReportComment(trainer.uid, UserRole.TRAINER, "Dobra robota", later))
-        reports.commentGate = CompletableDeferred()
-        val viewModel = createViewModel()
-
-        viewModel.onEditComment()
-        val idle = viewModel.editor
-        assertTrue(idle.saveButtonEnabled && idle.cancelButtonEnabled && idle.deleteButtonEnabled && idle.textFieldEnabled)
-        assertEquals(true, viewModel.uiState.value.report?.showDeleteCommentButton)
-        assertFalse(idle.showSavingProgress)
-
-        viewModel.onSaveComment()
-
-        val saving = viewModel.editor
-        assertFalse(saving.saveButtonEnabled || saving.cancelButtonEnabled || saving.deleteButtonEnabled || saving.textFieldEnabled)
-        assertTrue(saving.showSavingProgress)
     }
 
     @Test

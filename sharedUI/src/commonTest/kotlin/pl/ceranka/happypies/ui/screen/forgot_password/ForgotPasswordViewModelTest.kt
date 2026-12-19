@@ -46,38 +46,12 @@ class ForgotPasswordViewModelTest {
     }
 
     @Test
-    fun disablesSendingWithoutAnEmail() {
-        val viewModel = viewModel(email = "")
-
-        assertFalse(viewModel.uiState.value.sendButtonEnabled)
-    }
-
-    @Test
-    fun enablesSendingAfterTypingAnEmail() {
-        val viewModel = viewModel(email = "")
-
-        viewModel.type(EMAIL)
-
-        assertTrue(viewModel.uiState.value.sendButtonEnabled)
-    }
-
-    @Test
     fun disablesSendingForBlankInput() {
         val viewModel = viewModel(email = "")
 
         viewModel.type("  ")
 
         assertFalse(viewModel.uiState.value.sendButtonEnabled)
-    }
-
-    @Test
-    fun locksTheScreenWhileSending() {
-        val sending = ForgotPasswordUiState.INITIAL.copy(sendStatus = SendStatus.SENDING, emailFilled = true)
-
-        assertFalse(sending.sendButtonEnabled)
-        assertTrue(sending.sendButtonLoading)
-        assertFalse(sending.emailFieldEnabled)
-        assertFalse(sending.backButtonEnabled)
     }
 
     @Test

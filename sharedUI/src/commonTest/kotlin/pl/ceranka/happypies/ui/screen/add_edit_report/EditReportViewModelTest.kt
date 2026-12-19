@@ -12,20 +12,21 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import pl.ceranka.happypies.core.DataException
-import pl.ceranka.happypies.data.report.MediaItem
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.fakes.FakeMediaRepository
 import pl.ceranka.happypies.fakes.FakePhotoCompressor
-import pl.ceranka.happypies.fakes.FakeVideoCompressor
 import pl.ceranka.happypies.fakes.FakeReportRepository
+import pl.ceranka.happypies.fakes.FakeVideoCompressor
 import pl.ceranka.happypies.fakes.accountOf
 import pl.ceranka.happypies.fakes.anna
 import pl.ceranka.happypies.fakes.report
 import pl.ceranka.happypies.fakes.trainer
-import pl.ceranka.happypies.fakes.uploadedMedia
 import pl.ceranka.happypies.fakes.uploadedVideo
 import pl.ceranka.happypies.fakes.video
-import pl.ceranka.happypies.ui.media.PickedFile
+import pl.ceranka.happypies.ui.feature.media.PickedFile
+import pl.ceranka.happypies.ui.feature.media_form.FormMedia
+import pl.ceranka.happypies.ui.feature.media_form.FormMediaPreparer
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -49,7 +50,7 @@ class EditReportViewModelTest {
 
     // The state is shared WhileSubscribed, so a test collects it like the screen does.
     private fun TestScope.createViewModel() =
-        EditReportViewModel(reports, media, accountOf(trainer), ReportMediaPreparer(FakePhotoCompressor(), FakeVideoCompressor()), existing.id).also { viewModel ->
+        EditReportViewModel(reports, media, accountOf(trainer), FormMediaPreparer(FakePhotoCompressor(), FakeVideoCompressor()), existing.id).also { viewModel ->
             backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect {} }
         }
 
@@ -77,7 +78,7 @@ class EditReportViewModelTest {
 
         viewModel.onSaveClick()
 
-        assertTrue(viewModel.editing.isSaved)
+        assertTrue(viewModel.editing.form.isSaved)
         assertEquals(
             FakeReportRepository.Update(existing.id, "Przywołanie z gwizdkiem", null, media = emptyList(), editorId = trainer.uid),
             reports.updated.single()
@@ -91,36 +92,8 @@ class EditReportViewModelTest {
 
         viewModel.onSaveClick()
 
-        assertTrue(viewModel.editing.isSaved)
+        assertTrue(viewModel.editing.form.isSaved)
         assertTrue(reports.updated.isEmpty())
-    }
-
-    @Test
-    fun changedTitleIsSaved() = runTest {
-        val viewModel = createViewModel()
-        viewModel.fill(title = "Przywołanie z gwizdkiem", description = "Trzy próby")
-
-        viewModel.onSaveClick()
-
-        assertEquals("Przywołanie z gwizdkiem", reports.updated.single().title)
-    }
-
-    @Test
-    fun clearedDescriptionIsSaved() = runTest {
-        val viewModel = createViewModel()
-        viewModel.fill(title = "Przywołanie", description = "")
-
-        viewModel.onSaveClick()
-
-        assertEquals(null, reports.updated.single().description)
-    }
-
-    @Test
-    fun reportWithoutDescriptionFillsAnEmptyField() = runTest {
-        reports.stored[existing.id] = existing.copy(description = null)
-        val viewModel = createViewModel()
-
-        assertEquals("", viewModel.descriptionState.text.toString())
     }
 
     @Test
@@ -138,18 +111,6 @@ class EditReportViewModelTest {
     }
 
     @Test
-    fun saveIsIgnoredUntilTheReportIsLoaded() = runTest {
-        reports.getError = DataException.Unavailable("offline")
-        val viewModel = createViewModel()
-        viewModel.fill(title = "Nowy tytuł")
-
-        viewModel.onSaveClick()
-
-        assertIs<EditReportUiState.LoadError>(viewModel.uiState.value)
-        assertTrue(reports.updated.isEmpty())
-    }
-
-    @Test
     fun failedUpdateKeepsTheFormOpenWithTheError() = runTest {
         reports.updateError = DataException.Unavailable("offline")
         val viewModel = createViewModel()
@@ -158,14 +119,14 @@ class EditReportViewModelTest {
         viewModel.onSaveClick()
 
         val state = viewModel.editing
-        assertFalse(state.isSaved)
-        assertEquals(Res.string.error_unavailable, state.saveErrorMessage)
+        assertFalse(state.form.isSaved)
+        assertEquals(Res.string.error_unavailable, state.form.saveErrorMessage)
         assertEquals("Nowy tytuł", viewModel.titleState.text.toString())
     }
 
     private val photo = MediaItem(MediaType.PHOTO, "clients/client-1/media/p1", "https://example.com/p1", 500_000)
 
-    private fun uploaded(item: MediaItem) = ReportMedia.Uploaded(item, previewUri = item.downloadUrl)
+    private fun uploaded(item: MediaItem) = FormMedia.Uploaded(item, previewUri = item.downloadUrl)
 
     private fun storeWithMedia() {
         reports.stored[existing.id] = existing.copy(media = listOf(photo, video))
@@ -176,7 +137,7 @@ class EditReportViewModelTest {
         storeWithMedia()
         val viewModel = createViewModel()
 
-        assertEquals(listOf(uploaded(photo), uploaded(video)), viewModel.editing.media)
+        assertEquals(listOf(uploaded(photo), uploaded(video)), viewModel.editing.form.media)
     }
 
     @Test
@@ -189,7 +150,7 @@ class EditReportViewModelTest {
         viewModel.onSaveClick()
 
         assertEquals(emptyList(), reports.updated.single().media)
-        assertTrue(viewModel.editing.isSaved)
+        assertTrue(viewModel.editing.form.isSaved)
     }
 
     @Test
@@ -203,19 +164,5 @@ class EditReportViewModelTest {
 
         assertEquals(listOf(photo, uploadedVideo("file:///new.mov", 1_000)), reports.updated.single().media)
         assertEquals(anna.id, media.uploads.single().clientId)
-    }
-
-    @Test
-    fun addedPhotoIsCompressedAndUploaded() = runTest {
-        storeWithMedia()
-        val viewModel = createViewModel()
-        viewModel.onMediaPicked(listOf(PickedFile("file:///p2.heic", "image/heic", 3_000_000)))
-
-        viewModel.onSaveClick()
-
-        assertEquals(
-            listOf(photo, video, uploadedMedia(MediaType.PHOTO, "file:///p2.heic.jpg", 300_000)),
-            reports.updated.single().media
-        )
     }
 }

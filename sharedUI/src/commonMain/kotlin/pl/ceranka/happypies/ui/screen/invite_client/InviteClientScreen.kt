@@ -19,7 +19,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.runtime.Composable
@@ -43,10 +42,11 @@ import happypies.sharedui.generated.resources.invite_client_send
 import happypies.sharedui.generated.resources.invite_client_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.ProgressButton
-import pl.ceranka.happypies.ui.common.clearFocusOnTap
-import pl.ceranka.happypies.ui.common.filledFieldColors
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.ProgressButton
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.filledFieldColors
+import pl.ceranka.happypies.ui.util.clearFocusOnTap
 
 @Composable
 fun InviteClientScreen(
@@ -84,7 +84,7 @@ private fun InviteClientContent(
     val focusManager = LocalFocusManager.current
     val colors = filledFieldColors()
 
-    Scaffold(
+    SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
                 title = { Text(stringResource(Res.string.invite_client_title)) },

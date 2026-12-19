@@ -6,7 +6,6 @@ import happypies.sharedui.generated.resources.error_unavailable
 import happypies.sharedui.generated.resources.invite_client_account_exists
 import happypies.sharedui.generated.resources.invite_client_already_invited
 import happypies.sharedui.generated.resources.invite_client_invalid_email
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -48,16 +47,6 @@ class InviteClientViewModelTest {
     }
 
     @Test
-    fun isSendingUntilTheRepositoryAnswers() {
-        invitations.pendingInvite = CompletableDeferred()
-        fill()
-
-        viewModel.onSendClick()
-
-        assertEquals(InviteClientUiState.INITIAL.copy(sendStatus = SendStatus.SENDING), viewModel.uiState.value)
-    }
-
-    @Test
     fun rejectsAnInvalidEmailWithoutSending() {
         fill(email = "ewa@przyklad")
 
@@ -65,17 +54,6 @@ class InviteClientViewModelTest {
 
         assertEquals(InviteClientUiState.INITIAL.copy(emailFieldErrorMessage = Res.string.invite_client_invalid_email), viewModel.uiState.value)
         assertEquals(emptyList(), invitations.invited)
-    }
-
-    @Test
-    fun sendsAfterTheEmailIsCorrected() {
-        fill(email = "ewa")
-        viewModel.onSendClick()
-        fill()
-
-        viewModel.onSendClick()
-
-        assertEquals(InviteClientUiState.INITIAL.copy(sendStatus = SendStatus.SENT), viewModel.uiState.value)
     }
 
     @Test

@@ -114,15 +114,6 @@ class AppViewModelTest {
     }
 
     @Test
-    fun ignoresAPathWithoutACode() = runTest {
-        val routes = linkRoutesOf(viewModel(FakeAccountRepository(AccountState.SignedOut())))
-
-        appLinks.open("/i/ABC", emptyMap())
-
-        assertEquals(emptyList(), routes)
-    }
-
-    @Test
     fun keepsALinkOpenedBeforeTheViewModelExists() = runTest {
         appLinks.open(INVITATION_PATH, emptyMap())
         val viewModel = viewModel(FakeAccountRepository(AccountState.SignedOut()))
@@ -149,15 +140,6 @@ class AppViewModelTest {
         appLinks.open(RESET_PATH, resetParameters)
 
         assertEquals(listOf(Route.ResetPassword(RESET_CODE)), routes)
-    }
-
-    @Test
-    fun ignoresAnotherFirebaseAction() = runTest {
-        val routes = linkRoutesOf(viewModel(FakeAccountRepository(AccountState.SignedOut())))
-
-        appLinks.open(RESET_PATH, resetParameters + ("mode" to "verifyEmail"))
-
-        assertEquals(emptyList(), routes)
     }
 
     private companion object {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isMediaOfClient } from "./mediaPath.js";
+import { isMaterialOfTrainer, isMediaOfClient } from "./mediaPath.js";
 import { removedStoragePaths } from "./removedStoragePaths.js";
 
 const media = (...paths: string[]) => ({ media: paths.map((storagePath) => ({ storagePath })) });
@@ -43,4 +43,19 @@ test("paths outside the media folder are not deletable", () => {
 test("report without clientId deletes nothing", () => {
   assert.equal(isMediaOfClient("clients/c1/media/uuid", undefined), false);
   assert.equal(isMediaOfClient("clients//media/uuid", ""), false);
+});
+
+test("material file of the material's trainer is deletable", () => {
+  assert.equal(isMaterialOfTrainer("trainers/t1/materials/uuid", "t1"), true);
+});
+
+test("material file of another trainer or outside the materials folder is not deletable", () => {
+  assert.equal(isMaterialOfTrainer("trainers/t2/materials/uuid", "t1"), false);
+  assert.equal(isMaterialOfTrainer("trainers/t1/other/uuid", "t1"), false);
+  assert.equal(isMaterialOfTrainer("trainers/t1/materials/a/b", "t1"), false);
+  assert.equal(isMaterialOfTrainer("clients/t1/media/uuid", "t1"), false);
+});
+
+test("material without trainerId deletes nothing", () => {
+  assert.equal(isMaterialOfTrainer("trainers/t1/materials/uuid", undefined), false);
 });

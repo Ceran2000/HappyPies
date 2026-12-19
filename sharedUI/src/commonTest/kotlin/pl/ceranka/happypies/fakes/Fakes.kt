@@ -21,9 +21,13 @@ import pl.ceranka.happypies.data.invitation.Invitation
 import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationPreview
 import pl.ceranka.happypies.data.invitation.InvitationRepository
+import pl.ceranka.happypies.data.material.Material
+import pl.ceranka.happypies.data.material.MaterialEntry
+import pl.ceranka.happypies.data.material.MaterialRepository
+import pl.ceranka.happypies.data.material.NewMaterial
+import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.media.MediaRepository
-import pl.ceranka.happypies.data.report.MediaItem
-import pl.ceranka.happypies.data.report.MediaType
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.report.NewReport
 import pl.ceranka.happypies.data.report.Report
 import pl.ceranka.happypies.data.report.ReportComment
@@ -32,19 +36,19 @@ import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.Trainer
 import pl.ceranka.happypies.data.trainer.TrainerRepository
 import pl.ceranka.happypies.data.user.UserRole
+import pl.ceranka.happypies.firebase.auth.AuthManager
+import pl.ceranka.happypies.firebase.auth.AuthStateListener
+import pl.ceranka.happypies.firebase.auth.AuthUser
+import pl.ceranka.happypies.infrastructure.media.CompressedPhoto
 import pl.ceranka.happypies.infrastructure.media.CompressedVideo
 import pl.ceranka.happypies.infrastructure.media.CompressionHandle
+import pl.ceranka.happypies.infrastructure.media.PhotoCompressor
 import pl.ceranka.happypies.infrastructure.media.VideoCompressionEvent
 import pl.ceranka.happypies.infrastructure.media.VideoCompressionListener
 import pl.ceranka.happypies.infrastructure.media.VideoCompressionSettings
 import pl.ceranka.happypies.infrastructure.media.VideoCompressor
 import pl.ceranka.happypies.infrastructure.media.VideoDurationResult
 import pl.ceranka.happypies.infrastructure.media.VideoTranscoder
-import pl.ceranka.happypies.firebase.auth.AuthManager
-import pl.ceranka.happypies.firebase.auth.AuthStateListener
-import pl.ceranka.happypies.firebase.auth.AuthUser
-import pl.ceranka.happypies.infrastructure.media.CompressedPhoto
-import pl.ceranka.happypies.infrastructure.media.PhotoCompressor
 
 val anna = Client("client-1", "Anna Kowalska", "anna@przyklad.pl", trainerId = "trainer-1", listOf(Dog("Bala", "border collie")))
 val trainer = Account("trainer-1", "jan@przyklad.pl", "Jan Trener", UserRole.TRAINER)
@@ -148,10 +152,13 @@ class FakeClientRepository(var client: Client = anna) : ClientRepository {
     var error: Exception? = null
     val requestedTrainers = mutableListOf<String>()
 
+    /** What getClients returns; only [client] when not set. */
+    var clients: List<Client>? = null
+
     override suspend fun getClients(trainerId: String): List<Client> {
         requestedTrainers += trainerId
         error?.let { throw it }
-        return listOf(client)
+        return clients ?: listOf(client)
     }
 
     override suspend fun getClient(clientId: String): Client {
@@ -276,11 +283,92 @@ class FakeReportRepository : ReportRepository {
     }
 }
 
+class FakeMaterialRepository : MaterialRepository {
+    override val cachedReloads = MutableSharedFlow<Unit>()
+
+    /** The trainer's materials, all in one page. */
+    var materials: List<MaterialEntry> = emptyList()
+    val requestedTrainers = mutableListOf<String>()
+
+    override fun trainerMaterials(trainerId: String): Flow<PagingData<MaterialEntry>> = flow {
+        requestedTrainers += trainerId
+        val loaded = LoadState.NotLoading(endOfPaginationReached = true)
+        emit(PagingData.from(materials, sourceLoadStates = LoadStates(refresh = loaded, prepend = loaded, append = loaded)))
+    }
+
+    override fun clientMaterials(clientId: String): Flow<PagingData<MaterialEntry>> = flow {
+        val loaded = LoadState.NotLoading(endOfPaginationReached = true)
+        emit(PagingData.from(materials, sourceLoadStates = LoadStates(refresh = loaded, prepend = loaded, append = loaded)))
+    }
+
+    val created = mutableListOf<NewMaterial>()
+    var createError: Exception? = null
+
+    /** When set, createMaterial waits for it, so a test can act while saving is in progress. */
+    var createGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun createMaterial(material: NewMaterial): String {
+        created += material
+        createGate?.await()
+        createError?.let { throw it }
+        return "new-id"
+    }
+
+    /** Materials getMaterial returns by id; a missing one fails with NotFound. */
+    val stored = mutableMapOf<String, Material>()
+    var getError: Exception? = null
+    val loadedIds = mutableListOf<String>()
+
+    override suspend fun getMaterial(materialId: String): Material {
+        loadedIds += materialId
+        getError?.let { throw it }
+        return stored[materialId] ?: throw DataException.NotFound("Material $materialId does not exist")
+    }
+
+    data class Update(val materialId: String, val title: String, val description: String?, val media: List<MediaItem>)
+
+    override val materialUpdates = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val updated = mutableListOf<Update>()
+    var updateError: Exception? = null
+
+    override suspend fun updateMaterial(materialId: String, title: String, description: String?, media: List<MediaItem>) {
+        updated += Update(materialId, title, description, media)
+        updateError?.let { throw it }
+        materialUpdates.emit(materialId)
+    }
+
+    val accessUpdates = mutableListOf<Pair<String, List<String>>>()
+    var accessError: Exception? = null
+
+    override suspend fun updateMaterialAccess(materialId: String, clientIds: List<String>) {
+        accessError?.let { throw it }
+        accessUpdates += materialId to clientIds
+    }
+
+    override val materialDeletions = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val deleted = mutableListOf<String>()
+    var deleteError: Exception? = null
+
+    /** When set, deleteMaterial waits for it, so a test can act while deleting is in progress. */
+    var deleteGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun deleteMaterial(materialId: String) {
+        deleteGate?.await()
+        deleteError?.let { throw it }
+        deleted += materialId
+        materialDeletions.emit(Unit)
+    }
+}
+
 class FakeMediaRepository : MediaRepository {
 
     data class Upload(val clientId: String, val type: MediaType, val localFileUri: String, val sizeBytes: Long)
 
+    data class MaterialUpload(val trainerId: String, val type: MediaType, val localFileUri: String, val sizeBytes: Long)
+
     val uploads = mutableListOf<Upload>()
+
+    val materialUploads = mutableListOf<MaterialUpload>()
 
     /** Uploads of these local files fail. */
     val failingUris = mutableSetOf<String>()
@@ -288,8 +376,17 @@ class FakeMediaRepository : MediaRepository {
     /** When set, each upload reports half of the file and waits for it, so a test can see the progress. */
     var uploadGate: CompletableDeferred<Unit>? = null
 
-    override suspend fun upload(clientId: String, type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
+    override suspend fun uploadReportMedia(clientId: String, type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
         uploads += Upload(clientId, type, localFileUri, sizeBytes)
+        return upload(type, localFileUri, sizeBytes, onProgress)
+    }
+
+    override suspend fun uploadMaterialMedia(trainerId: String, type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
+        materialUploads += MaterialUpload(trainerId, type, localFileUri, sizeBytes)
+        return upload(type, localFileUri, sizeBytes, onProgress)
+    }
+
+    private suspend fun upload(type: MediaType, localFileUri: String, sizeBytes: Long, onProgress: (uploadedBytes: Long) -> Unit): MediaItem {
         if (localFileUri in failingUris) throw DataException.Unavailable("offline")
         onProgress(sizeBytes / 2)
         uploadGate?.await()

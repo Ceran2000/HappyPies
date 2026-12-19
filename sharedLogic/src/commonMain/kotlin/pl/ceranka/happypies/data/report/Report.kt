@@ -1,10 +1,7 @@
 package pl.ceranka.happypies.data.report
 
+import pl.ceranka.happypies.data.media.MediaItem
 import pl.ceranka.happypies.data.user.UserRole
-
-enum class MediaType { PHOTO, VIDEO }
-
-data class MediaItem(val type: MediaType, val storagePath: String, val downloadUrl: String, val sizeBytes: Long)
 
 data class ReportComment(
     val authorId: String,

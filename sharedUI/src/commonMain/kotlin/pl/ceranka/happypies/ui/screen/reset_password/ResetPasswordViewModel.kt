@@ -19,8 +19,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import pl.ceranka.happypies.firebase.auth.AuthManager
-import pl.ceranka.happypies.ui.common.MIN_PASSWORD_LENGTH
-import pl.ceranka.happypies.ui.common.PasswordsCheck
+import pl.ceranka.happypies.ui.util.MIN_PASSWORD_LENGTH
+import pl.ceranka.happypies.ui.util.PasswordsCheck
 
 class ResetPasswordViewModel(
     private val authManager: AuthManager,

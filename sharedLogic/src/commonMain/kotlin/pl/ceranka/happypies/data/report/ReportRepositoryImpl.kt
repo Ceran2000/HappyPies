@@ -4,6 +4,7 @@ import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -11,16 +12,20 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import pl.ceranka.happypies.core.DataException
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.toFirestoreValue
 import pl.ceranka.happypies.data.user.UserRole
+import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.DocumentReader
 import pl.ceranka.happypies.firebase.firestore.FirestoreDocument
 import pl.ceranka.happypies.firebase.firestore.FirestoreGateway
+import pl.ceranka.happypies.firebase.firestore.FirestorePagingSource
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue
-import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ArrayValue
-import pl.ceranka.happypies.firebase.firestore.FirestoreValue.LongValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.MapValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ServerTimestamp
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
+import pl.ceranka.happypies.firebase.firestore.OrderBy
 import pl.ceranka.happypies.firebase.firestore.documentFlow
 import pl.ceranka.happypies.firebase.firestore.documentIdOrThrow
 import pl.ceranka.happypies.firebase.firestore.documentOrThrow
@@ -32,6 +37,8 @@ private val pagingConfig = PagingConfig(pageSize = 10, initialLoadSize = 20, ena
 
 class ReportRepositoryImpl(private val gateway: FirestoreGateway) : ReportRepository {
 
+    private val log = Logger.withTag("ReportRepository")
+
     private val reportsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val cachedRefreshes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -39,7 +46,12 @@ class ReportRepositoryImpl(private val gateway: FirestoreGateway) : ReportReposi
 
     override fun reports(clientId: String): Flow<PagingData<ReportEntry>> = channelFlow {
         val sources = InvalidatingPagingSourceFactory {
-            ReportPagingSource(gateway, clientId, onCachedRefresh = { cachedRefreshes.tryEmit(Unit) })
+            FirestorePagingSource(
+                gateway = gateway,
+                firstPageQuery = { limit -> reportsQuery(clientId, limit) },
+                toItem = { it.toReportEntry() },
+                onCachedRefresh = { cachedRefreshes.tryEmit(Unit) }
+            )
         }
         reportsChanged.onEach { sources.invalidate() }.launchIn(this)
         Pager(pagingConfig) { sources() }.flow.collect { send(it) }
@@ -90,7 +102,21 @@ class ReportRepositoryImpl(private val gateway: FirestoreGateway) : ReportReposi
         gateway.delete(Fields.COLLECTION, reportId).documentIdOrThrow()
         reportsChanged.tryEmit(Unit)
     }
+
+    private fun FirestoreDocument.toReportEntry(): ReportEntry = try {
+        ReportEntry.Readable(toReport())
+    } catch (e: DataException.MalformedData) {
+        log.e(e) { "Report $id is unreadable" }
+        ReportEntry.Unreadable(id)
+    }
 }
+
+private fun reportsQuery(clientId: String, limit: Int) = CollectionQuery(
+    collection = Fields.COLLECTION,
+    whereEqualTo = mapOf(Fields.CLIENT_ID to StringValue(clientId)),
+    orderBy = listOf(OrderBy(Fields.CREATED_AT, descending = true)),
+    limit = limit
+)
 
 internal fun NewReport.toFields(): Map<String, FirestoreValue> = mapOf(
     Fields.CLIENT_ID to StringValue(clientId),
@@ -102,19 +128,6 @@ internal fun NewReport.toFields(): Map<String, FirestoreValue> = mapOf(
     Fields.CREATED_AT to ServerTimestamp,
     Fields.UPDATED_AT to ServerTimestamp,
     Fields.MEDIA to media.toFirestoreValue()
-)
-
-private fun List<MediaItem>.toFirestoreValue() = ArrayValue(
-    map { item ->
-        MapValue(
-            mapOf(
-                Fields.MEDIA_TYPE to StringValue(item.type.name),
-                Fields.MEDIA_STORAGE_PATH to StringValue(item.storagePath),
-                Fields.MEDIA_DOWNLOAD_URL to StringValue(item.downloadUrl),
-                Fields.MEDIA_SIZE_BYTES to LongValue(item.sizeBytes)
-            )
-        )
-    }
 )
 
 internal fun FirestoreDocument.toReport(): Report {
@@ -130,7 +143,7 @@ internal fun FirestoreDocument.toReport(): Report {
         createdAt = reader.requireMillis(Fields.CREATED_AT),
         updatedAt = reader.requireMillis(Fields.UPDATED_AT),
         comment = reader.optionalMap(Fields.COMMENT)?.toComment(),
-        media = reader.requireMapArray(Fields.MEDIA).map { it.toMediaItem() },
+        media = reader.requireMapArray(Fields.MEDIA).map { MediaItem.from(it) },
     )
 }
 
@@ -139,11 +152,4 @@ private fun DocumentReader.toComment() = ReportComment(
     authorRole = requireEnum(Fields.COMMENT_AUTHOR_ROLE, UserRole.entries),
     text = requireString(Fields.COMMENT_TEXT),
     updatedAt = requireMillis(Fields.COMMENT_UPDATED_AT),
-)
-
-private fun DocumentReader.toMediaItem() = MediaItem(
-    type = requireEnum(Fields.MEDIA_TYPE, MediaType.entries),
-    storagePath = requireString(Fields.MEDIA_STORAGE_PATH),
-    downloadUrl = requireString(Fields.MEDIA_DOWNLOAD_URL),
-    sizeBytes = requireLong(Fields.MEDIA_SIZE_BYTES)
 )

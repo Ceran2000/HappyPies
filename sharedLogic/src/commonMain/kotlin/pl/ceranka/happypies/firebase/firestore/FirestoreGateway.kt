@@ -7,15 +7,22 @@ data class FirestoreDocument(val id: String, val fields: Map<String, FirestoreVa
 
 data class OrderBy(val field: String, val descending: Boolean = false)
 
+data class ArrayContains(val field: String, val value: FirestoreValue)
+
 data class CollectionQuery(
     val collection: String,
     val whereEqualTo: Map<String, FirestoreValue> = emptyMap(),
+    // Firestore allows one array-contains filter per query, so this is a single value.
+    val whereArrayContains: ArrayContains? = null,
     val orderBy: List<OrderBy> = emptyList(),
     val limit: Int? = null,
 ) {
     init {
         require(limit == null || limit > 0) { "limit must be positive, was $limit" }
         require(whereEqualTo.values.all { it.isQueryable() }) { "whereEqualTo holds a value that cannot be queried" }
+        require(whereArrayContains == null || whereArrayContains.value != FirestoreValue.NullValue && whereArrayContains.value.isQueryable()) {
+            "whereArrayContains holds a value that cannot be queried"
+        }
     }
 }
 

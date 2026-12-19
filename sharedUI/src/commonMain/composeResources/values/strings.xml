@@ -133,7 +133,7 @@
     <!-- [/ClientHome] -->
 
     <!-- [ClientDetails] -->
-    <string name="client_details_dogs">PSY</string>
+    <string name="client_details_dogs">Psy</string>
     <string name="client_details_no_dogs">Brak psów</string>
     <string name="client_details_reports_title">Raporty</string>
     <string name="client_details_empty_title">Brak raportów</string>
@@ -151,23 +151,26 @@
     <string name="report_card_unreadable">Nie można wyświetlić raportu</string>
     <!-- [/ReportCard] -->
 
+    <!-- [MediaForm] -->
+    <string name="media_form_title_label">Tytuł (wymagany)</string>
+    <string name="media_form_description_label">Opis</string>
+    <string name="media_form_session_expired">Sesja wygasła. Zaloguj się ponownie.</string>
+    <string name="media_form_add_photos">Dodaj zdjęcia</string>
+    <string name="media_form_add_videos">Dodaj filmy</string>
+    <string name="media_form_photo_limit">Zdjęcia %1$d/%2$d</string>
+    <string name="media_form_video_limit">Filmy %1$d/%2$d</string>
+    <string name="media_form_remove_photo">Usuń zdjęcie %1$d</string>
+    <string name="media_form_remove_video">Usuń film %1$d</string>
+    <string name="media_form_uploading">Wysyłanie %1$d%</string>
+    <string name="media_form_unreadable">Nie udało się odczytać części plików.</string>
+    <string name="media_form_too_large">Część plików jest za duża nawet po kompresji.</string>
+    <string name="media_form_over_limit">Za dużo plików. Usuń nadmiarowe, żeby zapisać.</string>
+    <!-- [/MediaForm] -->
+
     <!-- [ReportForm] -->
-    <string name="report_form_title_label">Tytuł (wymagany)</string>
-    <string name="report_form_description_label">Opis</string>
     <string name="report_form_description_placeholder">Co ćwiczyliście i jak poszło?</string>
     <string name="report_form_save">Zapisz raport</string>
     <string name="report_form_title_required">Podaj tytuł raportu</string>
-    <string name="report_form_session_expired">Sesja wygasła. Zaloguj się ponownie.</string>
-    <string name="report_form_add_photos">Dodaj zdjęcia</string>
-    <string name="report_form_add_videos">Dodaj filmy</string>
-    <string name="report_form_photo_limit">Zdjęcia %1$d/%2$d</string>
-    <string name="report_form_video_limit">Filmy %1$d/%2$d</string>
-    <string name="report_form_remove_photo">Usuń zdjęcie %1$d</string>
-    <string name="report_form_remove_video">Usuń film %1$d</string>
-    <string name="report_form_uploading">Wysyłanie %1$d%</string>
-    <string name="report_form_media_unreadable">Nie udało się odczytać części plików.</string>
-    <string name="report_form_media_too_large">Część plików jest za duża nawet po kompresji.</string>
-    <string name="report_form_media_over_limit">Raport może mieć najwyżej %1$d zdjęć i %2$d filmy. Usuń nadmiarowe pliki, żeby zapisać raport.</string>
     <!-- [/ReportForm] -->
 
     <!-- [ReportDetails] -->
@@ -193,7 +196,86 @@
     <string name="report_details_delete_comment_message">Komentarz zniknie u trenera i u klienta. Tego nie można cofnąć.</string>
     <!-- [/ReportDetails] -->
 
+    <!-- [MainNavigation] -->
+    <string name="main_navigation_clients">Klienci</string>
+    <string name="main_navigation_reports">Raporty</string>
+    <string name="main_navigation_materials">Materiały</string>
+    <!-- [/MainNavigation] -->
+
+    <!-- [Materials] -->
+    <string name="materials_title">Materiały</string>
+    <string name="materials_trainer_subtitle">Filmy i zdjęcia dla wybranych klientów</string>
+    <string name="materials_client_subtitle">Udostępnione przez trenera</string>
+    <string name="materials_client_empty_title">Nie masz jeszcze materiałów</string>
+    <string name="materials_client_empty_message">Gdy trener udostępni Ci filmy lub zdjęcia z ćwiczeniami, pojawią się tutaj.</string>
+    <string name="materials_add">Dodaj materiał</string>
+    <string name="materials_trainer_empty_title">Nie masz jeszcze materiałów</string>
+    <string name="materials_trainer_empty_message">Dodaj film lub zdjęcia z ćwiczeniem, a potem wybierz klientów, którzy je zobaczą.</string>
+    <string name="materials_unreadable">Nie można odczytać tego materiału.</string>
+    <string name="materials_no_access">Nikt</string>
+    <string name="materials_deleted">Materiał usunięty</string>
+    <plurals name="materials_video_count">
+        <item quantity="one">%1$d film</item>
+        <item quantity="few">%1$d filmy</item>
+        <item quantity="many">%1$d filmów</item>
+        <item quantity="other">%1$d filmu</item>
+    </plurals>
+    <plurals name="materials_photo_count">
+        <item quantity="one">%1$d zdjęcie</item>
+        <item quantity="few">%1$d zdjęcia</item>
+        <item quantity="many">%1$d zdjęć</item>
+        <item quantity="other">%1$d zdjęcia</item>
+    </plurals>
+    <plurals name="materials_client_count">
+        <item quantity="one">%1$d klient</item>
+        <item quantity="few">%1$d klientów</item>
+        <item quantity="many">%1$d klientów</item>
+        <item quantity="other">%1$d klienta</item>
+    </plurals>
+    <!-- [/Materials] -->
+
+    <!-- [Material] -->
+    <string name="material_title">Materiał</string>
+    <string name="material_videos">Filmy</string>
+    <string name="material_photos">Zdjęcia</string>
+    <string name="material_play_video">Odtwórz film</string>
+    <string name="material_open_photo">Otwórz zdjęcie</string>
+    <!-- [/Material] -->
+
+    <!-- [TrainerMaterialDetails] -->
+    <string name="trainer_material_details_access">Dostęp</string>
+    <string name="trainer_material_details_edit">Edytuj materiał</string>
+    <string name="trainer_material_details_delete">Usuń materiał</string>
+    <string name="trainer_material_details_delete_title">Usunąć materiał?</string>
+    <string name="trainer_material_details_delete_message">Materiał zniknie razem z filmami i zdjęciami, także u klientów z dostępem. Tego nie można cofnąć.</string>
+    <!-- [/TrainerMaterialDetails] -->
+
+    <!-- [ClientMaterialDetails] -->
+    <string name="client_material_details_added">Dodano %1$s</string>
+    <!-- [/ClientMaterialDetails] -->
+
+    <!-- [MaterialForm] -->
+    <string name="add_material_title">Nowy materiał</string>
+    <string name="edit_material_title">Edytuj materiał</string>
+    <string name="material_form_description_placeholder">Czego dotyczy materiał?</string>
+    <string name="material_form_video_size_hint">Film do %1$d MB po kompresji</string>
+    <string name="material_form_save">Zapisz materiał</string>
+    <string name="material_form_title_required">Podaj tytuł materiału</string>
+    <string name="material_form_access">Dostęp</string>
+    <string name="material_form_access_change">Zmień</string>
+    <!-- [/MaterialForm] -->
+
+    <!-- [ClientAccess] -->
+    <string name="client_access_title">Dostęp</string>
+    <string name="client_access_select_all">Zaznacz wszystkich</string>
+    <string name="client_access_count">%1$d z %2$d</string>
+    <string name="client_access_hint">Nowi klienci nie dostają materiału automatycznie. Dostęp możesz zmienić w każdej chwili.</string>
+    <string name="client_access_empty">Nie masz jeszcze klientów.</string>
+    <string name="client_access_done">Gotowe</string>
+    <string name="client_access_open">Zmień dostęp</string>
+    <!-- [/ClientAccess] -->
+
     <!-- [Paging] -->
-    <string name="paging_offline_stale">Brak połączenia z internetem. Lista może być nieaktualna.</string>
+    <string name="paging_offline_stale">Nie udało się połączyć z serwerem. Lista może być nieaktualna.</string>
     <!-- [/Paging] -->
 </resources>

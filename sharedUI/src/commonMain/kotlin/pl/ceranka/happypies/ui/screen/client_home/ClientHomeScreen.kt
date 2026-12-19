@@ -20,14 +20,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,13 +59,15 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.EmptyReportsCard
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.ReportListItem
-import pl.ceranka.happypies.ui.common.reportItems
-import pl.ceranka.happypies.ui.paging.PagingLazyColumn
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.paging.EmptyListCard
+import pl.ceranka.happypies.ui.component.paging.PagingLazyColumn
+import pl.ceranka.happypies.ui.feature.report.ReportListItem
+import pl.ceranka.happypies.ui.feature.report.reportItems
+import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
 fun ClientHomeScreen(
@@ -78,19 +78,17 @@ fun ClientHomeScreen(
 ) {
     val viewModel = koinViewModel<ClientHomeViewModel> { parametersOf(clientId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val showOfflineMessage by viewModel.showOfflineMessage.collectAsStateWithLifecycle()
     val deleteAccountDialogState by viewModel.deleteAccountDialogState.collectAsStateWithLifecycle()
-    val deleteAccountErrorMessage by viewModel.deleteAccountErrorMessage.collectAsStateWithLifecycle()
     val reports = viewModel.reports.collectAsLazyPagingItems()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
 
     ClientHomeContent(
         uiState = uiState,
         deleteAccountDialogState = deleteAccountDialogState,
         reports = reports,
-        showOfflineMessage = showOfflineMessage,
-        deleteAccountErrorMessage = deleteAccountErrorMessage,
-        onOfflineMessageShown = viewModel::onOfflineMessageShown,
-        onDeleteAccountErrorShown = viewModel::onDeleteAccountErrorShown,
+        snackbarHostState = snackbarHostState,
         onAddReport = onAddReport,
         onReportClick = onReportClick,
         onLogout = onLogout,
@@ -106,10 +104,7 @@ private fun ClientHomeContent(
     uiState: ClientHomeUiState,
     deleteAccountDialogState: DeleteAccountDialogUiState,
     reports: LazyPagingItems<ReportListItem>,
-    showOfflineMessage: Boolean,
-    deleteAccountErrorMessage: StringResource?,
-    onOfflineMessageShown: () -> Unit,
-    onDeleteAccountErrorShown: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
     onLogout: () -> Unit,
@@ -149,22 +144,9 @@ private fun ClientHomeContent(
         )
     }
 
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    deleteAccountErrorMessage?.let { message ->
-        val text = stringResource(message)
-        LaunchedEffect(message) {
-            try {
-                snackbarHostState.showSnackbar(text)
-            } finally {
-                onDeleteAccountErrorShown()
-            }
-        }
-    }
-
     val content = uiState.showContentOrNull
 
-    Scaffold(
+    SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
                 title = {},
@@ -183,9 +165,6 @@ private fun ClientHomeContent(
     ) { padding ->
         PagingLazyColumn(
             items = reports,
-            snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -209,7 +188,7 @@ private fun LazyListScope.headerWithReports(
     item(key = "header", contentType = "header") { Header(firstName, dogNames, trainerName) }
     item(key = "reportsTitle", contentType = "reportsTitle") { ReportsTitle() }
     reportItems(reports, onReportClick, emptyContent = {
-        EmptyReportsCard(
+        EmptyListCard(
             title = stringResource(Res.string.client_home_empty_title),
             message = stringResource(Res.string.client_home_empty_message)
         )

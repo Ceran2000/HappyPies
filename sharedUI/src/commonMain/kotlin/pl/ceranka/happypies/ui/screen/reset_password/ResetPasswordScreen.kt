@@ -39,12 +39,12 @@ import happypies.sharedui.generated.resources.reset_password_title
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.ProgressButton
-import pl.ceranka.happypies.ui.common.clearFocusOnTap
-import pl.ceranka.happypies.ui.common.filledFieldColors
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.ProgressButton
+import pl.ceranka.happypies.ui.component.filledFieldColors
+import pl.ceranka.happypies.ui.util.clearFocusOnTap
 
 @Composable
 fun ResetPasswordScreen(code: String, onBack: () -> Unit) {

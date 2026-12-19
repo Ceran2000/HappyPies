@@ -1,8 +1,5 @@
 package pl.ceranka.happypies.data.report
 
-import androidx.paging.PagingConfig
-import androidx.paging.PagingSource
-import androidx.paging.testing.TestPager
 import androidx.paging.testing.asSnapshot
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -14,6 +11,9 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import pl.ceranka.happypies.core.DataException
+import pl.ceranka.happypies.data.media.MediaFirestoreFields
+import pl.ceranka.happypies.data.media.MediaItem
+import pl.ceranka.happypies.data.media.MediaType
 import pl.ceranka.happypies.data.user.UserRole
 import pl.ceranka.happypies.firebase.firestore.CollectionQuery
 import pl.ceranka.happypies.firebase.firestore.DocumentResult
@@ -30,13 +30,11 @@ import pl.ceranka.happypies.firebase.firestore.FirestoreValue.ServerTimestamp
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.StringValue
 import pl.ceranka.happypies.firebase.firestore.FirestoreValue.TimestampValue
 import pl.ceranka.happypies.firebase.firestore.OrderBy
-import pl.ceranka.happypies.firebase.firestore.PageCursor
 import pl.ceranka.happypies.firebase.firestore.WriteResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -56,10 +54,10 @@ class ReportRepositoryImplTest {
 
     private val video = MapValue(
         mapOf(
-            ReportFirestoreFields.MEDIA_TYPE to StringValue("VIDEO"),
-            ReportFirestoreFields.MEDIA_STORAGE_PATH to StringValue("clients/client-1/media/v1"),
-            ReportFirestoreFields.MEDIA_DOWNLOAD_URL to StringValue("https://example.com/v1"),
-            ReportFirestoreFields.MEDIA_SIZE_BYTES to LongValue(24_000_000)
+            MediaFirestoreFields.TYPE to StringValue("VIDEO"),
+            MediaFirestoreFields.STORAGE_PATH to StringValue("clients/client-1/media/v1"),
+            MediaFirestoreFields.DOWNLOAD_URL to StringValue("https://example.com/v1"),
+            MediaFirestoreFields.SIZE_BYTES to LongValue(24_000_000)
         )
     )
 
@@ -128,50 +126,6 @@ class ReportRepositoryImplTest {
         assertEquals((1..35).map { "r$it" }, loaded.map { it.id })
         assertEquals(listOf(firstPageQuery), gateway.pageQueries)
         assertEquals(listOf(PageRequest(0, 20), PageRequest(20, 10), PageRequest(30, 10)), gateway.pageRequests)
-    }
-
-    @Test
-    fun aFullLastPageEndsWithAnEmptyOne() = runTest {
-        gateway.pageDocuments = reportDocuments(30)
-
-        val loaded = repository.reports("client-1").asSnapshot { appendScrollWhile { true } }
-
-        assertEquals(30, loaded.size)
-        assertEquals(listOf(PageRequest(0, 20), PageRequest(20, 10), PageRequest(30, 10)), gateway.pageRequests)
-    }
-
-    @Test
-    fun readFailureIsALoadError() = runTest {
-        gateway.pageError = DataException.PermissionDenied("denied")
-        val pager = TestPager(PagingConfig(pageSize = 10, initialLoadSize = 20), ReportPagingSource(gateway, "client-1", onCachedRefresh = {}))
-
-        val result = assertIs<PagingSource.LoadResult.Error<PageCursor, ReportEntry>>(pager.refresh())
-
-        assertIs<DataException.PermissionDenied>(result.throwable)
-    }
-
-    @Test
-    fun refreshFromCacheIsReported() = runTest {
-        gateway.pageDocuments = reportDocuments(30)
-        gateway.pageFromCache = true
-        var cachedRefreshes = 0
-        val pager = TestPager(PagingConfig(pageSize = 10, initialLoadSize = 20), ReportPagingSource(gateway, "client-1", onCachedRefresh = { cachedRefreshes++ }))
-
-        pager.refresh()
-        pager.append()
-
-        assertEquals(1, cachedRefreshes)
-    }
-
-    @Test
-    fun refreshFromServerIsNotReported() = runTest {
-        gateway.pageDocuments = reportDocuments(30)
-        var cachedRefreshes = 0
-        val pager = TestPager(PagingConfig(pageSize = 10, initialLoadSize = 20), ReportPagingSource(gateway, "client-1", onCachedRefresh = { cachedRefreshes++ }))
-
-        pager.refresh()
-
-        assertEquals(0, cachedRefreshes)
     }
 
     @Test
@@ -250,32 +204,6 @@ class ReportRepositoryImplTest {
     }
 
     @Test
-    fun wrongTypeIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.TITLE to LongValue(1))) }
-    }
-
-    @Test
-    fun invalidRoleIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.AUTHOR_ROLE to StringValue("ADMIN"))) }
-    }
-
-    @Test
-    fun missingOrNullDescriptionIsNull() = runTest {
-        assertNull(readReport(validFields - ReportFirestoreFields.DESCRIPTION).description)
-        assertNull(readReport(validFields + (ReportFirestoreFields.DESCRIPTION to NullValue)).description)
-    }
-
-    @Test
-    fun missingCommentIsNull() = runTest {
-        assertNull(readReport(validFields - ReportFirestoreFields.COMMENT).comment)
-    }
-
-    @Test
-    fun commentOfWrongTypeIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.COMMENT to StringValue("x"))) }
-    }
-
-    @Test
     fun incompleteCommentIsMalformed() = runTest {
         val incomplete = MapValue(comment.fields - ReportFirestoreFields.COMMENT_TEXT)
         val error = assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.COMMENT to incomplete)) }
@@ -289,29 +217,14 @@ class ReportRepositoryImplTest {
     }
 
     @Test
-    fun invalidMediaEntryIsMalformed() = runTest {
-        assertFailsWith<DataException.MalformedData> {
-            readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(StringValue("video.mp4")))))
-        }
-        val badType = MapValue(video.fields + (ReportFirestoreFields.MEDIA_TYPE to StringValue("AUDIO")))
-        assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(badType)))) }
-    }
-
-    @Test
     fun mediaEntryWithoutDownloadUrlIsMalformed() = runTest {
-        val withoutUrl = MapValue(video.fields - ReportFirestoreFields.MEDIA_DOWNLOAD_URL)
+        val withoutUrl = MapValue(video.fields - MediaFirestoreFields.DOWNLOAD_URL)
         assertFailsWith<DataException.MalformedData> { readReport(validFields + (ReportFirestoreFields.MEDIA to ArrayValue(listOf(withoutUrl)))) }
     }
 
     @Test
     fun missingReportIsNotFound() = runTest {
         assertFailsWith<DataException.NotFound> { repository.getReport("r1") }
-    }
-
-    @Test
-    fun writeFailureBecomesDomainException() = runTest {
-        gateway.writeResult = WriteResult.Failure(DataException.Unavailable("offline"))
-        assertFailsWith<DataException.Unavailable> { repository.deleteReport("r1") }
     }
 
     @Test

@@ -23,7 +23,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -41,7 +40,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.compose.LazyPagingItems
@@ -65,13 +63,16 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import pl.ceranka.happypies.data.client.Client
 import pl.ceranka.happypies.data.client.Dog
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.EmptyReportsCard
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.ReportListItem
-import pl.ceranka.happypies.ui.common.reportItems
-import pl.ceranka.happypies.ui.paging.PagingLazyColumn
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.SectionLabel
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.paging.EmptyListCard
+import pl.ceranka.happypies.ui.component.paging.PagingLazyColumn
+import pl.ceranka.happypies.ui.feature.report.ReportListItem
+import pl.ceranka.happypies.ui.feature.report.reportItems
+import pl.ceranka.happypies.ui.util.SnackbarEffect
 
 @Composable
 fun ClientDetailsScreen(
@@ -83,19 +84,17 @@ fun ClientDetailsScreen(
 ) {
     val viewModel = koinViewModel<ClientDetailsViewModel> { parametersOf(clientId) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val showOfflineMessage by viewModel.showOfflineMessage.collectAsStateWithLifecycle()
     val deleteClientDialogState by viewModel.deleteClientDialogState.collectAsStateWithLifecycle()
-    val deleteClientErrorMessage by viewModel.deleteClientErrorMessage.collectAsStateWithLifecycle()
     val reports = viewModel.reports.collectAsLazyPagingItems()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
 
     ClientDetailsContent(
         uiState = uiState,
         deleteClientDialogState = deleteClientDialogState,
         reports = reports,
-        showOfflineMessage = showOfflineMessage,
-        deleteClientErrorMessage = deleteClientErrorMessage,
-        onOfflineMessageShown = viewModel::onOfflineMessageShown,
-        onDeleteClientErrorShown = viewModel::onDeleteClientErrorShown,
+        snackbarHostState = snackbarHostState,
         onBack = onBack,
         onAddReport = onAddReport,
         onReportClick = onReportClick,
@@ -112,10 +111,7 @@ private fun ClientDetailsContent(
     uiState: ClientDetailsUiState,
     deleteClientDialogState: DeleteClientDialogUiState,
     reports: LazyPagingItems<ReportListItem>,
-    showOfflineMessage: Boolean,
-    deleteClientErrorMessage: StringResource?,
-    onOfflineMessageShown: () -> Unit,
-    onDeleteClientErrorShown: () -> Unit,
+    snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
@@ -125,27 +121,12 @@ private fun ClientDetailsContent(
     onDeleteClientConfirmClick: () -> Unit,
     onClientDeleted: () -> Unit
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-
-    deleteClientErrorMessage?.let { message ->
-        val text = stringResource(message)
-        LaunchedEffect(message) {
-            try {
-                snackbarHostState.showSnackbar(text)
-            } finally {
-                onDeleteClientErrorShown()
-            }
-        }
-    }
-
     when (uiState) {
         is ClientDetailsUiState.ShowContent -> ClientContent(
             client = uiState.client,
             deleteClientDialogState = deleteClientDialogState,
             reports = reports,
             snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             onBack = onBack,
             onAddReport = onAddReport,
             onReportClick = onReportClick,
@@ -159,8 +140,6 @@ private fun ClientDetailsContent(
             actions = {},
             reports = reports,
             snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             onBack = onBack,
             onAddReport = onAddReport
         ) {
@@ -171,8 +150,6 @@ private fun ClientDetailsContent(
             actions = {},
             reports = reports,
             snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             onBack = onBack,
             onAddReport = onAddReport
         ) {
@@ -187,8 +164,6 @@ private fun ClientContent(
     deleteClientDialogState: DeleteClientDialogUiState,
     reports: LazyPagingItems<ReportListItem>,
     snackbarHostState: SnackbarHostState,
-    showOfflineMessage: Boolean,
-    onOfflineMessageShown: () -> Unit,
     onBack: () -> Unit,
     onAddReport: () -> Unit,
     onReportClick: (reportId: String) -> Unit,
@@ -202,8 +177,6 @@ private fun ClientContent(
         actions = { ClientMenu(enabled = deleteClientDialogState.menuEnabled, onDeleteClientClick = onDeleteClientClick) },
         reports = reports,
         snackbarHostState = snackbarHostState,
-        showOfflineMessage = showOfflineMessage,
-        onOfflineMessageShown = onOfflineMessageShown,
         onBack = onBack,
         onAddReport = onAddReport
     ) {
@@ -231,13 +204,11 @@ private fun ClientDetailsLayout(
     actions: @Composable RowScope.() -> Unit,
     reports: LazyPagingItems<ReportListItem>,
     snackbarHostState: SnackbarHostState,
-    showOfflineMessage: Boolean,
-    onOfflineMessageShown: () -> Unit,
     onBack: () -> Unit,
     onAddReport: () -> Unit,
     content: LazyListScope.() -> Unit
 ) {
-    Scaffold(
+    SignedInScreenScaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             HappyPiesAppBar(
@@ -256,9 +227,6 @@ private fun ClientDetailsLayout(
     ) { padding ->
         PagingLazyColumn(
             items = reports,
-            snackbarHostState = snackbarHostState,
-            showOfflineMessage = showOfflineMessage,
-            onOfflineMessageShown = onOfflineMessageShown,
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -335,7 +303,7 @@ private fun LazyListScope.clientWithReports(
     item(key = "dogs", contentType = "dogs") { DogsCard(client.dogs) }
     item(key = "reportsTitle", contentType = "reportsTitle") { ReportsTitle() }
     reportItems(reports, onReportClick, emptyContent = {
-        EmptyReportsCard(
+        EmptyListCard(
             title = stringResource(Res.string.client_details_empty_title),
             message = stringResource(Res.string.client_details_empty_message)
         )
@@ -368,12 +336,7 @@ private fun DogsCard(dogs: List<Dog>) {
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text(
-                text = stringResource(Res.string.client_details_dogs),
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                color = MaterialTheme.colorScheme.secondary,
-                letterSpacing = 0.5.sp
-            )
+            SectionLabel(Res.string.client_details_dogs)
             if (dogs.isEmpty()) {
                 Text(text = stringResource(Res.string.client_details_no_dogs), style = MaterialTheme.typography.bodyLarge)
             } else {

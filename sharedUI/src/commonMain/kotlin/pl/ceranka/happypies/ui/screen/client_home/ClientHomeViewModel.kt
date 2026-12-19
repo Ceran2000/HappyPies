@@ -5,9 +5,12 @@ import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
 import co.touchlab.kermit.Logger
+import happypies.sharedui.generated.resources.Res
+import happypies.sharedui.generated.resources.paging_offline_stale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +25,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -31,9 +35,9 @@ import pl.ceranka.happypies.data.account.AccountRepository
 import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.report.ReportRepository
 import pl.ceranka.happypies.data.trainer.TrainerRepository
-import pl.ceranka.happypies.ui.common.ReportListItem
-import pl.ceranka.happypies.ui.common.reportListItems
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.feature.report.ReportListItem
+import pl.ceranka.happypies.ui.feature.report.reportListItems
+import pl.ceranka.happypies.ui.util.toUserMessage
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ClientHomeViewModel(
@@ -73,21 +77,14 @@ class ClientHomeViewModel(
         }
         .cachedIn(viewModelScope)
 
-    private val _showOfflineMessage = MutableStateFlow(false)
-    val showOfflineMessage: StateFlow<Boolean> = _showOfflineMessage.asStateFlow()
-
     private val _deleteAccountDialogState = MutableStateFlow(DeleteAccountDialogUiState.INITIAL)
     val deleteAccountDialogState: StateFlow<DeleteAccountDialogUiState> = _deleteAccountDialogState.asStateFlow()
 
-    private val _deleteAccountErrorMessage = MutableStateFlow<StringResource?>(null)
-    val deleteAccountErrorMessage: StateFlow<StringResource?> = _deleteAccountErrorMessage.asStateFlow()
+    private val _snackbarMessages = Channel<StringResource>(capacity = 1)
+    val snackbarMessages: Flow<StringResource> = _snackbarMessages.receiveAsFlow()
 
     fun onRetry() {
         retries.tryEmit(Unit)
-    }
-
-    fun onOfflineMessageShown() {
-        _showOfflineMessage.update { false }
     }
 
     fun onDeleteAccountClick() {
@@ -108,18 +105,14 @@ class ClientHomeViewModel(
             } catch (e: Exception) {
                 log.e(e) { "Deleting the account of client $clientId failed" }
                 _deleteAccountDialogState.update { DeleteAccountDialogUiState.INITIAL }
-                _deleteAccountErrorMessage.update { e.toUserMessage() }
+                _snackbarMessages.send(e.toUserMessage())
             }
         }
     }
 
-    fun onDeleteAccountErrorShown() {
-        _deleteAccountErrorMessage.update { null }
-    }
-
     init {
         reportRepository.cachedReloads
-            .onEach { _showOfflineMessage.update { true } }
+            .onEach { _snackbarMessages.send(Res.string.paging_offline_stale) }
             .launchIn(viewModelScope)
     }
 }

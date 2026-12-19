@@ -35,12 +35,14 @@ import pl.ceranka.happypies.ui.screen.add_edit_report.EditReportViewModel
 import pl.ceranka.happypies.ui.screen.client_details.ClientDetailsViewModel
 import pl.ceranka.happypies.ui.screen.client_home.ClientHomeViewModel
 import pl.ceranka.happypies.ui.screen.client_list.ClientListViewModel
+import pl.ceranka.happypies.ui.screen.edit_material.EditMaterialViewModel
 import pl.ceranka.happypies.ui.screen.forgot_password.ForgotPasswordViewModel
 import pl.ceranka.happypies.ui.screen.invitation_code.InvitationCodeViewModel
 import pl.ceranka.happypies.ui.screen.invite_client.InviteClientViewModel
 import pl.ceranka.happypies.ui.screen.login.LoginViewModel
 import pl.ceranka.happypies.ui.screen.report_details.ReportDetailsViewModel
 import pl.ceranka.happypies.ui.screen.reset_password.ResetPasswordViewModel
+import pl.ceranka.happypies.ui.screen.trainer_material_details.TrainerMaterialDetailsViewModel
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -128,6 +130,16 @@ class ViewModelModuleTest {
     @Test
     fun resolvesEditReportViewModelWithReportId() {
         assertNotNull(koin.get<EditReportViewModel> { parametersOf("r1") })
+    }
+
+    @Test
+    fun resolvesTrainerMaterialDetailsViewModelWithMaterialId() {
+        assertNotNull(koin.get<TrainerMaterialDetailsViewModel> { parametersOf("m1") })
+    }
+
+    @Test
+    fun resolvesEditMaterialViewModelWithMaterialId() {
+        assertNotNull(koin.get<EditMaterialViewModel> { parametersOf("m1") })
     }
 }
 

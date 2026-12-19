@@ -44,4 +44,11 @@ class CollectionQueryTest {
             CollectionQuery("reports", whereEqualTo = mapOf("place" to FirestoreValue.Unsupported("GeoPoint")))
         }
     }
+
+    @Test
+    fun rejectsAWriteOnlyValueInAnArrayContainsFilter() {
+        assertFailsWith<IllegalArgumentException> {
+            CollectionQuery("materials", whereArrayContains = ArrayContains("clientIds", ServerTimestamp))
+        }
+    }
 }

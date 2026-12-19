@@ -12,7 +12,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +30,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
@@ -39,8 +42,8 @@ import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.invitation.Invitation
 import pl.ceranka.happypies.data.invitation.InvitationChange
 import pl.ceranka.happypies.data.invitation.InvitationRepository
-import pl.ceranka.happypies.ui.common.formatDate
-import pl.ceranka.happypies.ui.common.toUserMessage
+import pl.ceranka.happypies.ui.util.formatDate
+import pl.ceranka.happypies.ui.util.toUserMessage
 import kotlin.time.Clock
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -57,8 +60,8 @@ class ClientListViewModel(
     private val _uiState = MutableStateFlow<ClientListUiState>(ClientListUiState.Loading)
     val uiState: StateFlow<ClientListUiState> = _uiState.asStateFlow()
 
-    private val _snackbarMessage = MutableStateFlow<StringResource?>(null)
-    val snackbarMessage: StateFlow<StringResource?> = _snackbarMessage.asStateFlow()
+    private val _snackbarMessages = Channel<StringResource>(capacity = 1)
+    val snackbarMessages: Flow<StringResource> = _snackbarMessages.receiveAsFlow()
 
     private val _scrollToInvitations = MutableStateFlow(false)
     val scrollToInvitations: StateFlow<Boolean> = _scrollToInvitations.asStateFlow()
@@ -85,16 +88,12 @@ class ClientListViewModel(
         }
     }
 
-    fun onSnackbarMessageShown() {
-        _snackbarMessage.update { null }
-    }
-
     fun onScrolledToInvitations() {
         _scrollToInvitations.update { false }
     }
 
-    private fun showInvitationSent() {
-        _snackbarMessage.update { Res.string.client_list_invitation_sent }
+    private suspend fun showInvitationSent() {
+        _snackbarMessages.send(Res.string.client_list_invitation_sent)
         _scrollToInvitations.update { true }
     }
 
@@ -102,12 +101,12 @@ class ClientListViewModel(
         viewModelScope.launch {
             try {
                 action()
-                _snackbarMessage.update { successMessage }
+                _snackbarMessages.send(successMessage)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 log.e(e) { "$description failed" }
-                _snackbarMessage.update { e.toUserMessage() }
+                _snackbarMessages.send(e.toUserMessage())
             }
         }
     }
@@ -140,7 +139,7 @@ class ClientListViewModel(
         }
     }
 
-    private fun showLoadError(message: StringResource) {
+    private suspend fun showLoadError(message: StringResource) {
         _uiState.update { state ->
             when (state) {
                 is ClientListUiState.Success -> state.copy(isRefreshing = false)
@@ -148,7 +147,7 @@ class ClientListViewModel(
             }
         }
         if (_uiState.value is ClientListUiState.Success) {
-            _snackbarMessage.update { message }
+            _snackbarMessages.send(message)
         }
     }
 
@@ -181,7 +180,7 @@ class ClientListViewModel(
             .launchIn(viewModelScope)
 
         clientRepository.clientDeletions
-            .onEach { _snackbarMessage.update { Res.string.client_list_client_deleted } }
+            .onEach { _snackbarMessages.send(Res.string.client_list_client_deleted) }
             .launchIn(viewModelScope)
     }
 }

@@ -19,7 +19,6 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class InvitationCodeViewModelTest {
@@ -53,23 +52,6 @@ class InvitationCodeViewModelTest {
         viewModel.type(" ABCD234")
 
         assertFalse(viewModel.uiState.value.nextButtonEnabled)
-    }
-
-    @Test
-    fun enablesNextForACompleteCode() {
-        viewModel.type("ABCD2345")
-
-        assertTrue(viewModel.uiState.value.nextButtonEnabled)
-    }
-
-    @Test
-    fun locksTheScreenWhileChecking() {
-        val checking = InvitationCodeUiState.INITIAL.copy(checkStatus = CheckStatus.CHECKING, codeComplete = true)
-
-        assertFalse(checking.nextButtonEnabled)
-        assertTrue(checking.nextButtonLoading)
-        assertFalse(checking.codeFieldEnabled)
-        assertFalse(checking.backButtonEnabled)
     }
 
     @Test

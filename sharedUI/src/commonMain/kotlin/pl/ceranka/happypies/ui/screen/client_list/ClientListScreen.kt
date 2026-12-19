@@ -29,7 +29,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -71,16 +70,17 @@ import happypies.sharedui.generated.resources.common_logout
 import happypies.sharedui.generated.resources.common_logout_description
 import happypies.sharedui.generated.resources.common_logout_dialog_title
 import kotlinx.coroutines.flow.first
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import pl.ceranka.happypies.data.client.Client
-import pl.ceranka.happypies.ui.common.CenteredProgress
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
-import pl.ceranka.happypies.ui.common.HappyPiesAppBar
-import pl.ceranka.happypies.ui.common.InitialsAvatar
-import pl.ceranka.happypies.ui.common.dashedBorder
-import pl.ceranka.happypies.ui.common.initialsOf
+import pl.ceranka.happypies.ui.component.CenteredProgress
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.HappyPiesAppBar
+import pl.ceranka.happypies.ui.component.InitialsAvatar
+import pl.ceranka.happypies.ui.component.SignedInScreenScaffold
+import pl.ceranka.happypies.ui.component.dashedBorder
+import pl.ceranka.happypies.ui.util.SnackbarEffect
+import pl.ceranka.happypies.ui.util.initialsOf
 
 @Composable
 fun ClientListScreen(
@@ -90,12 +90,14 @@ fun ClientListScreen(
 ) {
     val viewModel = koinViewModel<ClientListViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsStateWithLifecycle()
     val scrollToInvitations by viewModel.scrollToInvitations.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    SnackbarEffect(viewModel.snackbarMessages, snackbarHostState)
 
     ClientListContent(
         uiState = uiState,
-        snackbarMessage = snackbarMessage,
+        snackbarHostState = snackbarHostState,
         scrollToInvitations = scrollToInvitations,
         onClientClick = onClientClick,
         onInviteClick = onInviteClick,
@@ -103,7 +105,6 @@ fun ClientListScreen(
         onRetryClick = viewModel::onRetryClick,
         onResendInvitationClick = viewModel::onResendInvitationClick,
         onCancelInvitationClick = viewModel::onCancelInvitationClick,
-        onSnackbarMessageShown = viewModel::onSnackbarMessageShown,
         onScrolledToInvitations = viewModel::onScrolledToInvitations,
         onLogout = onLogout
     )
@@ -112,7 +113,7 @@ fun ClientListScreen(
 @Composable
 private fun ClientListContent(
     uiState: ClientListUiState,
-    snackbarMessage: StringResource?,
+    snackbarHostState: SnackbarHostState,
     scrollToInvitations: Boolean,
     onClientClick: (String) -> Unit,
     onInviteClick: () -> Unit,
@@ -120,28 +121,15 @@ private fun ClientListContent(
     onRetryClick: () -> Unit,
     onResendInvitationClick: (String) -> Unit,
     onCancelInvitationClick: (String) -> Unit,
-    onSnackbarMessageShown: () -> Unit,
     onScrolledToInvitations: () -> Unit,
     onLogout: () -> Unit
 ) {
     var showLogoutDialog by rememberSaveable { mutableStateOf(false) }
     var selectedInvitation by remember { mutableStateOf<InvitationItem?>(null) }
     var invitationToCancelId by rememberSaveable { mutableStateOf<String?>(null) }
-    val snackbarHostState = remember { SnackbarHostState() }
     val listState = rememberLazyListState()
 
-    snackbarMessage?.let { message ->
-        val text = stringResource(message)
-        LaunchedEffect(message) {
-            try {
-                snackbarHostState.showSnackbar(text)
-            } finally {
-                onSnackbarMessageShown()
-            }
-        }
-    }
-
-    Scaffold(
+    SignedInScreenScaffold(
         topBar = {
             HappyPiesAppBar(
                 title = {},

@@ -9,10 +9,15 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.common_edit_report
+import happypies.sharedui.generated.resources.report_form_description_placeholder
+import happypies.sharedui.generated.resources.report_form_save
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
-import pl.ceranka.happypies.ui.common.ErrorWithRetry
+import pl.ceranka.happypies.ui.component.ErrorWithRetry
+import pl.ceranka.happypies.ui.feature.media_form.MediaFormFields
+import pl.ceranka.happypies.ui.feature.media_form.MediaFormLayout
+import pl.ceranka.happypies.ui.feature.media_form.SaveBar
 
 @Composable
 fun EditReportScreen(
@@ -32,14 +37,14 @@ fun EditReportScreen(
 
 @Composable
 private fun LoadingContent(onCancel: () -> Unit) {
-    ReportFormLayout(title = stringResource(Res.string.common_edit_report), cancelButtonEnabled = true, onCancel = onCancel, bottomBar = {}) {
+    MediaFormLayout(title = stringResource(Res.string.common_edit_report), cancelButtonEnabled = true, onCancel = onCancel, bottomBar = {}) {
         CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
 
 @Composable
 private fun ErrorContent(state: EditReportUiState.LoadError, onCancel: () -> Unit, onRetryClick: () -> Unit) {
-    ReportFormLayout(title = stringResource(Res.string.common_edit_report), cancelButtonEnabled = true, onCancel = onCancel, bottomBar = {}) {
+    MediaFormLayout(title = stringResource(Res.string.common_edit_report), cancelButtonEnabled = true, onCancel = onCancel, bottomBar = {}) {
         ErrorWithRetry(stringResource(state.message), onRetry = onRetryClick)
     }
 }
@@ -51,37 +56,25 @@ private fun EditingContent(
     onSaved: () -> Unit,
     onCancel: () -> Unit
 ) {
-    LaunchedEffect(state.isSaved) {
-        if (state.isSaved) onSaved()
+    LaunchedEffect(state.form.isSaved) {
+        if (state.form.isSaved) onSaved()
     }
 
-    ReportFormLayout(
+    MediaFormLayout(
         title = stringResource(Res.string.common_edit_report),
-        cancelButtonEnabled = state.cancelButtonEnabled,
+        cancelButtonEnabled = state.form.cancelButtonEnabled,
         onCancel = onCancel,
         bottomBar = {
-            SaveReportBar(saveStatus = state.saveStatus, enabled = state.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
+            SaveBar(text = stringResource(Res.string.report_form_save), saveStatus = state.form.saveStatus, enabled = state.form.saveButtonEnabled, onSaveClick = viewModel::onSaveClick)
         }
     ) {
-        ReportFields(
+        MediaFormFields(
+            state = state.form,
             titleState = viewModel.titleState,
             descriptionState = viewModel.descriptionState,
-            titleFieldErrorMessage = state.titleFieldErrorMessage,
-            saveErrorMessage = state.saveErrorMessage,
-            enabled = state.fieldsEnabled
-        )
-        ReportMediaSection(
-            media = state.media,
-            showAddPhotosButton = state.showAddPhotosButton,
-            showAddVideosButton = state.showAddVideosButton,
-            photoPickerMaxItems = state.photoPickerMaxItems,
-            videoPickerMaxItems = state.videoPickerMaxItems,
-            addButtonEnabled = state.addMediaButtonEnabled,
-            showRemoveButtons = state.showRemoveMediaButtons,
-            showLimitError = state.showMediaLimitError,
-            errorMessage = state.mediaErrorMessage,
+            descriptionPlaceholder = stringResource(Res.string.report_form_description_placeholder),
             onMediaPicked = viewModel::onMediaPicked,
-            onRemoveClick = viewModel::onRemoveMediaClick
+            onRemoveMediaClick = viewModel::onRemoveMediaClick
         )
     }
 }

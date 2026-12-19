@@ -59,6 +59,30 @@ service cloud.firestore {
       allow delete: if inClientSpace(resource.data.clientId);
     }
 
+    match /materials/{materialId} {
+      function canRead() {
+        return signedIn() && (resource.data.trainerId == uid() || uid() in resource.data.clientIds);
+      }
+      function isContentEdit() {
+        return changesOnly(['title', 'description', 'media', 'updatedAt'])
+          && request.resource.data.updatedAt == request.time;
+      }
+      function isAccessChange() {
+        return changesOnly(['clientIds']) && request.resource.data.clientIds is list;
+      }
+
+      allow get: if resource == null || canRead();
+      allow list: if canRead();
+      allow create: if signedIn() && role() == 'TRAINER'
+        && request.resource.data.keys().hasOnly(['trainerId', 'title', 'description', 'media', 'clientIds', 'createdAt', 'updatedAt'])
+        && request.resource.data.trainerId == uid()
+        && request.resource.data.clientIds is list
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.trainerId == uid();
+      allow update: if signedIn() && resource.data.trainerId == uid() && (isContentEdit() || isAccessChange());
+    }
+
     match /invitations/{invitationId} {
       allow read, delete: if signedIn() && resource.data.trainerId == uid();
       allow create, update: if false;

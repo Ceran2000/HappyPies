@@ -11,6 +11,8 @@ import pl.ceranka.happypies.data.client.ClientRepository
 import pl.ceranka.happypies.data.client.ClientRepositoryImpl
 import pl.ceranka.happypies.data.invitation.InvitationRepository
 import pl.ceranka.happypies.data.invitation.InvitationRepositoryImpl
+import pl.ceranka.happypies.data.material.MaterialRepository
+import pl.ceranka.happypies.data.material.MaterialRepositoryImpl
 import pl.ceranka.happypies.data.media.MediaRepository
 import pl.ceranka.happypies.data.media.MediaRepositoryImpl
 import pl.ceranka.happypies.data.report.ReportRepository
@@ -32,6 +34,7 @@ val dataModule = module {
     single<ClientRepository> { ClientRepositoryImpl(get(), get()) }
     single<TrainerRepository> { TrainerRepositoryImpl(get()) }
     single<ReportRepository> { ReportRepositoryImpl(get()) }
+    single<MaterialRepository> { MaterialRepositoryImpl(get()) }
     single<MediaRepository> { MediaRepositoryImpl(get()) }
     single<InvitationRepository> { InvitationRepositoryImpl(get(), get()) }
     single<AccountRepository> { AccountRepositoryImpl(get(), get(), get(), get(ApplicationScope)) }

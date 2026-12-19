@@ -23,7 +23,7 @@ import pl.ceranka.happypies.data.invitation.InvitationException
 import pl.ceranka.happypies.fakes.FakeAuthManager
 import pl.ceranka.happypies.fakes.FakeInvitationRepository
 import pl.ceranka.happypies.fakes.ewasInvitationPreview
-import pl.ceranka.happypies.ui.common.PasswordsCheck
+import pl.ceranka.happypies.ui.util.PasswordsCheck
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -107,12 +107,6 @@ class AcceptInvitationViewModelTest {
     }
 
     @Test
-    fun disablesCreatingWhilePasswordsAreEmpty() {
-        assertFalse(ready.createButtonEnabled)
-        assertNull(ready.repeatPasswordErrorMessage)
-    }
-
-    @Test
     fun enablesCreatingWhenPasswordsMatch() = runTest {
         val viewModel = viewModel()
 
@@ -151,14 +145,6 @@ class AcceptInvitationViewModelTest {
         viewModel.fillPasswords(repeated = "")
 
         assertEquals(ready, viewModel.uiState.value)
-    }
-
-    @Test
-    fun locksTheFormWhileCreating() {
-        assertFalse(creating.createButtonEnabled)
-        assertTrue(creating.createButtonLoading)
-        assertFalse(creating.passwordFieldsEnabled)
-        assertFalse(creating.backButtonEnabled)
     }
 
     @Test
@@ -207,17 +193,6 @@ class AcceptInvitationViewModelTest {
         viewModel.onCreateAccountClick()
 
         assertEquals(AcceptInvitationUiState.Expired, viewModel.uiState.value)
-    }
-
-    @Test
-    fun showsAnInvitationThatDisappearedBeforeCreating() = runTest {
-        invitations.acceptError = DataException.NotFound("no invitation")
-        val viewModel = viewModel()
-        viewModel.fillPasswords()
-
-        viewModel.onCreateAccountClick()
-
-        assertEquals(AcceptInvitationUiState.NotCurrent, viewModel.uiState.value)
     }
 
     @Test

@@ -4,8 +4,8 @@ import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.common_password_too_short
 import happypies.sharedui.generated.resources.common_passwords_differ
 import org.jetbrains.compose.resources.StringResource
-import pl.ceranka.happypies.ui.common.PasswordsCheck
-import pl.ceranka.happypies.ui.common.firstNameOf
+import pl.ceranka.happypies.ui.util.PasswordsCheck
+import pl.ceranka.happypies.ui.util.firstNameOf
 
 sealed interface AcceptInvitationUiState {
     data object Loading : AcceptInvitationUiState

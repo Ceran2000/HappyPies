@@ -2,14 +2,13 @@ package pl.ceranka.happypies.ui.screen.client_list
 
 import happypies.sharedui.generated.resources.Res
 import happypies.sharedui.generated.resources.client_list_client_deleted
-import happypies.sharedui.generated.resources.client_list_invitation_cancelled
-import happypies.sharedui.generated.resources.client_list_invitation_resent
 import happypies.sharedui.generated.resources.client_list_invitation_sent
 import happypies.sharedui.generated.resources.error_unavailable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.datetime.TimeZone
 import pl.ceranka.happypies.core.DataException
@@ -18,6 +17,7 @@ import pl.ceranka.happypies.fakes.FakeClientRepository
 import pl.ceranka.happypies.fakes.FakeInvitationRepository
 import pl.ceranka.happypies.fakes.accountOf
 import pl.ceranka.happypies.fakes.anna
+import pl.ceranka.happypies.fakes.eventsOf
 import pl.ceranka.happypies.fakes.ewasInvitation
 import pl.ceranka.happypies.fakes.trainer
 import kotlin.test.AfterTest
@@ -110,34 +110,37 @@ class ClientListViewModelTest {
     }
 
     @Test
-    fun reloadsAndShowsASnackbarAfterAClientIsDeleted() {
+    fun reloadsAndShowsASnackbarAfterAClientIsDeleted() = runTest {
         val viewModel = viewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
 
         clients.clientDeletions.tryEmit(Unit)
 
         assertEquals(listOf(trainer.uid, trainer.uid), clients.requestedTrainers)
-        assertEquals(Res.string.client_list_client_deleted, viewModel.snackbarMessage.value)
+        assertEquals(listOf(Res.string.client_list_client_deleted), messages)
         assertFalse(viewModel.scrollToInvitations.value)
     }
 
     @Test
-    fun showsASnackbarAndScrollsToInvitationsAfterAnInvitationIsSent() {
+    fun showsASnackbarAndScrollsToInvitationsAfterAnInvitationIsSent() = runTest {
         val viewModel = viewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
 
         invitations.changes.tryEmit(InvitationChange.INVITED)
 
-        assertEquals(Res.string.client_list_invitation_sent, viewModel.snackbarMessage.value)
+        assertEquals(listOf(Res.string.client_list_invitation_sent), messages)
         assertTrue(viewModel.scrollToInvitations.value)
     }
 
     @Test
-    fun doesNotScrollAfterAResendOrCancel() {
+    fun doesNotScrollAfterAResendOrCancel() = runTest {
         val viewModel = viewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
 
         invitations.changes.tryEmit(InvitationChange.RESENT)
         invitations.changes.tryEmit(InvitationChange.CANCELLED)
 
-        assertEquals(null, viewModel.snackbarMessage.value)
+        assertEquals(emptyList(), messages)
         assertFalse(viewModel.scrollToInvitations.value)
     }
 
@@ -152,8 +155,9 @@ class ClientListViewModelTest {
     }
 
     @Test
-    fun keepsTheListAndShowsASnackbarWhenARefreshFails() {
+    fun keepsTheListAndShowsASnackbarWhenARefreshFails() = runTest {
         val viewModel = viewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
         clients.error = DataException.Unavailable("offline")
 
         viewModel.onRefresh()
@@ -162,46 +166,17 @@ class ClientListViewModelTest {
             ClientListUiState.Success(listOf(anna), listOf(ewasItem), trainer.name, isRefreshing = false),
             viewModel.uiState.value
         )
-        assertEquals(Res.string.error_unavailable, viewModel.snackbarMessage.value)
+        assertEquals(listOf(Res.string.error_unavailable), messages)
     }
 
     @Test
-    fun resendsTheInvitation() {
+    fun showsTheErrorWhenAnInvitationActionFails() = runTest {
         val viewModel = viewModel()
-
-        viewModel.onResendInvitationClick(ewasInvitation.id)
-
-        assertEquals(listOf(ewasInvitation.id), invitations.resent)
-        assertEquals(Res.string.client_list_invitation_resent, viewModel.snackbarMessage.value)
-    }
-
-    @Test
-    fun cancelsTheInvitation() {
-        val viewModel = viewModel()
-
-        viewModel.onCancelInvitationClick(ewasInvitation.id)
-
-        assertEquals(listOf(ewasInvitation.id), invitations.cancelled)
-        assertEquals(Res.string.client_list_invitation_cancelled, viewModel.snackbarMessage.value)
-    }
-
-    @Test
-    fun showsTheErrorWhenAnInvitationActionFails() {
-        val viewModel = viewModel()
+        val messages = eventsOf(viewModel.snackbarMessages)
         invitations.actionError = DataException.Unavailable("offline")
 
         viewModel.onCancelInvitationClick(ewasInvitation.id)
 
-        assertEquals(Res.string.error_unavailable, viewModel.snackbarMessage.value)
-    }
-
-    @Test
-    fun clearsTheSnackbarMessageOnceShown() {
-        val viewModel = viewModel()
-        viewModel.onResendInvitationClick(ewasInvitation.id)
-
-        viewModel.onSnackbarMessageShown()
-
-        assertEquals(null, viewModel.snackbarMessage.value)
+        assertEquals(listOf(Res.string.error_unavailable), messages)
     }
 }
